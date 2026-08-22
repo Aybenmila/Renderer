@@ -1,0 +1,31 @@
+#pragma once
+
+#include <string>
+
+struct ShaderProgramSource
+{
+  std::string VertexSource;
+  std::string FragmentSource;
+};
+
+class Shader
+{
+    private:
+        std::string m_FilePath;
+        unsigned int m_RendererId;
+
+
+    public:
+    Shader(const std::string &filePath);
+    ~Shader();
+
+    void bind() const;
+    void unBind() const;
+    void setUniform4f(const std::string &name, float v0 , float v1 , float v3 , float v4);
+    
+    private:
+        unsigned int getUniformLocation(const std::string &name);
+        unsigned int compileShader(unsigned int type,const std::string &source);
+        ShaderProgramSource parseShader(const std::string &filePath);
+        unsigned int createShader(const std::string &vertexShader,const std::string &fragmentShader);
+};
