@@ -111,6 +111,8 @@ void Shader::setUniform4f(const std::string &name,float v0,float v1,float v2,flo
 
 unsigned int Shader::getUniformLocation(const std::string &name)
 {
+  if(m_LocationCache.find(name) != m_LocationCache.end()){return m_LocationCache[name];}
   GlCall(unsigned int location = glGetUniformLocation(m_RendererId,name.c_str()));
+  m_LocationCache[name] = location;
   return location;
 }

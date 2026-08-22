@@ -1,8 +1,9 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <windows.h>
 
-#define ASSERT(x) if (!(x)) __debugbreak();
+#define ASSERT(x) if (!(x)) { if (IsDebuggerPresent()) __debugbreak(); }
 #define GlCall(x) GLClearError();\
   x;\
   ASSERT(gllogcall(#x , __FILE__ , __LINE__))
