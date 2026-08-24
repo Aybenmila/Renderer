@@ -6,8 +6,9 @@
 #include "vertexBuffer.h"
 #include "indexBuffer.h"
 #include "vertexArray.h"
+#include "vertexBufferLayout.h"
 #include "shader.h"
-
+#include "textures.h"
 
 int main(void) {
   GLFWwindow *window;
@@ -40,43 +41,44 @@ int main(void) {
   {
 
 
-  float positions[] = {-0.5f, -0.5f, 
-                        0.5f, -0.5f, 
-                        0.5f, 0.5f, 
-                        -0.5f, 0.5f};
+  float positions[] = {
+    -0.5f, -0.5f , 0.0f , 0.0f, 
+    0.5f,  -0.5f , 1.0f , 1.0f,
+    0.5f,  0.5f  , 0.0f , 1.0f,
+    -0.5f, 0.5f  , 1.0f , 0.0f
+  };
 
   unsigned int indices[] = {0, 1, 2, 0, 2, 3};
 
   VertexArray va;
-  VertexBuffer vb(positions,4 * sizeof(float) * 2);
+  VertexBuffer vb(positions,4 * sizeof(float) * 4);
   
   VertexBufferLayout layout;
+  layout.push<float>(2);
   layout.push<float>(2);
   va.addBuffer(vb,layout);
   
   IndexBuffer ib(indices,6);
   
 
-
+  Texture texture("../res/textures/dirtTexture.png",GL_MIRRORED_REPEAT);
+  texture.bind();
+  shader.setUniform1i("u_DirtTexture",0);
 
   va.unBind();
-  shader.setUniform4f("u_Color",1.0,0.5,0.2,0);
   shader.unBind();
   vb.unBind();
   ib.unBind();
   
   std::cout << "sürüm" << " " << glGetString(GL_VERSION);
-  
+  Renderer renderer;
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window)) {
     /* Render here */
-    glClear(GL_COLOR_BUFFER_BIT);
+    renderer.clear();
     shader.bind();
-    shader.setUniform4f("u_Color",1.0,0.5,0.2,0);
-    va.bind();
-    ib.bind();
-
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+    shader.setUniform4f("u_Color",0.0,1.0,1.0,1.0);
+    renderer.draw(va,ib,shader);
 
     /* Swap front and back buffers */
     glfwSwapBuffers(window);
@@ -89,4 +91,5 @@ int main(void) {
     
   return 0;
   glfwTerminate();
+  std::cout << "test";
 }
