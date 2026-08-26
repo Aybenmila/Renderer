@@ -2,10 +2,12 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <iostream>
+#include <glm/gtc/type_ptr.hpp>
 #include <imgui/imgui.h>
 #include <imgui/imgui_impl_glfw.h>
 #include <imgui/imgui_impl_opengl3.h>
+#include <iostream>
+
 
 #include "renderer.h"
 #include "vertexBuffer.h"
@@ -36,6 +38,7 @@ int main(void) {
 
   /* Make the window's context current */
   glfwMakeContextCurrent(window);
+  glfwSwapInterval(1);
 
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     std::cout << "GLAD initialize edilemedi!" << std::endl;
@@ -43,15 +46,14 @@ int main(void) {
   }
 
   Shader shader("../res/shaders/basic.shader");
-  shader.bind();
   {
 
 
   float positions[] = {
-    -50.0f, -50.0f , 1.0f, 1.0f, 1.0f , 0.0f , 0.0f, 
-    50.0f,  -50.0f , 1.0f, 1.0f, 1.0f , 1.0f , 1.0f,
-    50.0f,  50.0f  , 1.0f, 1.0f, 1.0f , 0.0f , 1.0f,
-    -50.0f, 50.0f  , 1.0f, 1.0f, 1.0f , 1.0f , 0.0f
+    -50.0f, -50.0f , 0.0f, 1.0f, 1.0f , 0.0f , 0.0f, 
+    50.0f,  -50.0f , 0.0f, 1.0f, 1.0f , 1.0f , 1.0f,
+    50.0f,  50.0f  , 0.0f, 1.0f, 1.0f , 0.0f , 1.0f,
+    -50.0f, 50.0f  , 0.0f, 1.0f, 1.0f , 1.0f , 0.0f
   };
 
   unsigned int indices[] = {0, 1, 2, 0, 2, 3};
@@ -67,10 +69,11 @@ int main(void) {
   
   IndexBuffer ib(indices,6);
 
-  glm::mat4 proj = glm::ortho(0.0f,(float)width,0.0f,(float)height,-1.0f,1.0f);
-  glm::mat4 camera = glm::translate(glm::mat4(1.0f),glm::vec3(0,0,0));
-
-
+  glm::mat4 trans = glm::mat4(1.0f);
+  glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
+  glm::mat4 camera = glm::translate(trans,glm::vec3(0,0,-1000.0f));
+  glm::mat4 model;
+  
   Texture texture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
   texture.bind();
   shader.setUniform1i("u_DirtTexture",0);
@@ -95,8 +98,10 @@ int main(void) {
   static float test= 0.0;
   static int counter= 0;
   static ImVec4 clearColor;
-  static glm::vec3 translation(0,-300,0);
+  static glm::vec3 translation(50,50,0);
 
+  
+  float angle = 0.0f;
   while (!glfwWindowShouldClose(window)) {
     /* Render here */
     renderer.clear();
@@ -104,13 +109,25 @@ int main(void) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
+    {
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(450.0f,300.0f,0.0f));
+      model = glm::rotate(model,glm::radians(45.0f),glm::vec3(1.0f,0.0f,0.0f));
+      glm::mat4 mvp = proj  * camera* model;
+      shader.setUniformMat4f("u_MVP",mvp);
+      renderer.draw(va,ib,shader);
+    }
+    
+    {
+      
+      model = glm::translate(glm::mat4(1.0f),translation);
+      model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
+      glm::mat4 mvp = proj  * camera* model;
+      shader.setUniformMat4f("u_MVP",mvp);
+      renderer.draw(va,ib,shader);
+    }
 
-    glm::mat4 model = glm::translate(glm::mat4(1.0f),translation);
-    glm::mat4 mvp = proj * camera * model;
 
-    shader.bind();
-    shader.setUniformMat4f("u_MVP",mvp);
-    renderer.draw(va,ib,shader);
+    
 
     ImGui::Begin("Test Window");
     ImGui::Text("selam");
@@ -122,11 +139,14 @@ int main(void) {
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-    /* Swap front and back buffers */
+    angle++;
+    
+
     glfwSwapBuffers(window);
 
-    /* Poll for and process events */
     glfwPollEvents();
+
+
   }
 
   ImGui_ImplOpenGL3_Shutdown();
