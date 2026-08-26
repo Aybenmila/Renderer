@@ -10,7 +10,7 @@ Texture::Texture(const std::string& path, unsigned int renderType)
     GlCall(glGenTextures(1,&m_RendererId));
     GlCall(glBindTexture(GL_TEXTURE_2D,m_RendererId));
 
-    GlCall(glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST));
+    GlCall(glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR));
     GlCall(glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR));
     GlCall(glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,m_TextureRenderType));
     GlCall(glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,m_TextureRenderType));

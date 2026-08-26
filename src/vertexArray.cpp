@@ -1,7 +1,7 @@
 #include "vertexArray.h"
 #include "renderer.h"
 #include "vertexBufferLayout.h"
-
+#include <iostream>
 VertexArray::VertexArray()
 {
     GlCall(glGenVertexArrays(1,&m_RendererId));
