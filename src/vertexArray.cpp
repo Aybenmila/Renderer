@@ -1,7 +1,7 @@
 #include "vertexArray.h"
 #include "renderer.h"
 #include "vertexBufferLayout.h"
-#include <iostream>
+
 VertexArray::VertexArray()
 {
     GlCall(glGenVertexArrays(1,&m_RendererId));
@@ -21,7 +21,7 @@ void VertexArray::addBuffer(const VertexBuffer &vb , const VertexBufferLayout &l
     {
         const auto &element = elements[i];
         GlCall(glEnableVertexAttribArray(i));
-        GlCall(glVertexAttribPointer(i,element.count,element.type,element.normalized,layout.getStride(),(const void*)offset));
+        GlCall(glVertexAttribPointer(i,element.count,element.type,element.normalized,layout.getStride(),(const unsigned int*)offset));
         offset += element.count * VertexBufferElement::getSizeOfType(element.type);
     }
 }
