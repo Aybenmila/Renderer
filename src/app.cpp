@@ -17,7 +17,6 @@
 #include "textures.h"
 #include "camera.h"
 
-static float test= 0.0;
 static int counter= 0;
 static ImVec4 clearColor;
 static glm::vec3 translation(0,0,0);
@@ -208,7 +207,31 @@ unsigned int indices[] = {
 
     angle++;
     
+
+    if(glfwGetKey(window,GLFW_KEY_W))
+    {
     camera.setData((camera.getData(Camera::DataType::Position) +  camera.getData(Camera::DataType::Front)) ,Camera::DataType::Position);
+    }
+    if(glfwGetKey(window,GLFW_KEY_S))
+    {
+    camera.setData((camera.getData(Camera::DataType::Position) -  camera.getData(Camera::DataType::Front)) ,Camera::DataType::Position);
+    }
+    if(glfwGetKey(window,GLFW_KEY_E))
+    {
+    camera.setData((camera.getData(Camera::DataType::Position) +  glm::vec3(0.0,1.0,0.0)) ,Camera::DataType::Position);
+    }
+    if(glfwGetKey(window,GLFW_KEY_Q))
+    {
+        camera.setData((camera.getData(Camera::DataType::Position) -  glm::vec3(0.0,1.0,0.0)) ,Camera::DataType::Position);
+    }
+    if(glfwGetKey(window,GLFW_KEY_A))
+    {
+    camera.setData((camera.getData(Camera::DataType::Position) -  glm::normalize(glm::cross(camera.getData(Camera::DataType::Front),camera.getData(Camera::DataType::CameraUp)))) ,Camera::DataType::Position);
+    }
+    if(glfwGetKey(window,GLFW_KEY_D))
+    {
+        camera.setData((camera.getData(Camera::DataType::Position) + glm::normalize(glm::cross(camera.getData(Camera::DataType::Front),camera.getData(Camera::DataType::CameraUp)))) ,Camera::DataType::Position);
+    }
 
     view = glm::lookAt(camera.getData(Camera::DataType::Position),
     camera.getData(Camera::DataType::Position) + camera.getData(Camera::DataType::Front),
@@ -217,7 +240,6 @@ unsigned int indices[] = {
     glfwSwapBuffers(window);
 
     glfwPollEvents();
-
   }
 
   ImGui_ImplOpenGL3_Shutdown();
