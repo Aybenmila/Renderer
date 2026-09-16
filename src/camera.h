@@ -16,7 +16,20 @@ private:
     glm::vec3 m_CameraFront;
 
 public:
-    Camera(const glm::vec3& pos , const glm::vec3& target , glm::mat4& view);
+    enum class DataType
+    {
+        Position,
+        Target,
+        Direction,
+        Up,
+        Right,
+        CameraUp,
+        Front
+    };
 
-    void Look(glm::mat4& view,const glm::vec3& pos,const glm::vec3& target);
+    Camera(const glm::vec3& pos, const glm::vec3& target, glm::mat4& view);
+
+    void setData(const glm::vec3& value, DataType type);
+    glm::vec3 getData(DataType type) const;
+
 };

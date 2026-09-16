@@ -138,7 +138,7 @@ unsigned int indices[] = {
   glm::mat4 trans = glm::mat4(1.0f);
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
-  Camera camera(glm::vec3(0.0f,0.0f,-1000.0f),glm::vec3(0.0,0.0,1.0f),view);
+  Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,1.0f),view);
   glm::mat4 model;
   
   Texture texture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
@@ -208,11 +208,15 @@ unsigned int indices[] = {
 
     angle++;
     
+    camera.setData((camera.getData(Camera::DataType::Position) +  camera.getData(Camera::DataType::Front)) ,Camera::DataType::Position);
+
+    view = glm::lookAt(camera.getData(Camera::DataType::Position),
+    camera.getData(Camera::DataType::Position) + camera.getData(Camera::DataType::Front),
+    camera.getData(Camera::DataType::CameraUp));
 
     glfwSwapBuffers(window);
 
     glfwPollEvents();
-
 
   }
 
