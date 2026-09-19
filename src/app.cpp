@@ -15,10 +15,11 @@
 #include "camera.h"
 
 static int counter= 0;
-static ImVec4 clearColor;
+static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
 static glm::vec3 translation(0,0,0);
 static glm::vec3 translation2(450.0f,300.0f,0.0f);
 static float angle = 0.0f;
+static float ambientLevel = 0.0f;
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -63,77 +64,71 @@ int main(void) {
 
 
   float vertices[] = {
-      // =========================================================================================
-      //  Position (X, Y, Z)    |  Color (R, G, B, A)   | Texture (TX, TY)
-      // =========================================================================================
+    -50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+    50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f,
+    50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
+    50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
+    -50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f,
+    -50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+    -50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+    50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+    50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
+    50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
+    -50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
+    -50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+    -50.0f, 50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    -50.0f, 50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+    -50.0f, -50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    -50.0f, -50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    -50.0f, -50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    -50.0f, 50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    50.0f, 50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    50.0f, 50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+    50.0f, -50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    50.0f, -50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    50.0f, -50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    50.0f, 50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    -50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
+    50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f,
+    50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+    50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+    -50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f,
+    -50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
+    -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+    50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f,
+    50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+    50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+    -50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+    -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
 
-      // Arka Yüz (Back Face) - ID: 0, 1, 2, 3
-      -50.0f, -50.0f, -50.0f,   0.0f, 0.0f, // 0
-      50.0f, -50.0f, -50.0f,   1.0f, 0.0f, // 1
-      50.0f,  50.0f, -50.0f,   1.0f, 1.0f, // 2
-      -50.0f,  50.0f, -50.0f,   0.0f, 1.0f, // 3
-
-      // Ön Yüz (Front Face) - ID: 4, 5, 6, 7
-      -50.0f, -50.0f,  50.0f,   0.0f, 0.0f, // 4
-      50.0f, -50.0f,  50.0f,   1.0f, 0.0f, // 5
-      50.0f,  50.0f,  50.0f,   1.0f, 1.0f, // 6
-      -50.0f,  50.0f,  50.0f,   0.0f, 1.0f, // 7
-
-      // Sol Yüz (Left Face) - ID: 8, 9, 10, 11
-      -50.0f,  50.0f,  50.0f,   1.0f, 0.0f, // 8
-      -50.0f,  50.0f, -50.0f,   1.0f, 1.0f, // 9
-      -50.0f, -50.0f, -50.0f,   0.0f, 1.0f, // 10
-      -50.0f, -50.0f,  50.0f,   0.0f, 0.0f, // 11
-
-      // Sağ Yüz (Right Face) - ID: 12, 13, 14, 15
-      50.0f,  50.0f,  50.0f,   1.0f, 0.0f, // 12
-      50.0f,  50.0f, -50.0f,   1.0f, 1.0f, // 13
-      50.0f, -50.0f, -50.0f,   0.0f, 1.0f, // 14
-      50.0f, -50.0f,  50.0f,   0.0f, 0.0f, // 15
-
-      // Alt Yüz (Bottom Face) - ID: 16, 17, 18, 19
-      -50.0f, -50.0f, -50.0f,   0.0f, 1.0f, // 16
-      50.0f, -50.0f, -50.0f,   1.0f, 1.0f, // 17
-      50.0f, -50.0f,  50.0f,   1.0f, 0.0f, // 18
-      -50.0f, -50.0f,  50.0f,   0.0f, 0.0f, // 19
-
-      // Üst Yüz (Top Face) - ID: 20, 21, 22, 23
-      -50.0f,  50.0f, -50.0f,   0.0f, 1.0f, // 20
-      50.0f,  50.0f, -50.0f,   1.0f, 1.0f, // 21
-      50.0f,  50.0f,  50.0f,   1.0f, 0.0f, // 22
-      -50.0f,  50.0f,  50.0f,   0.0f, 0.0f  // 23
   };
 
-  unsigned int indices[] = {
-      // Arka Yüz
-      0, 1, 2,
-      2, 3, 0,
+unsigned int indices[] = {
+    // 1. Grup (Satır 0-5): Arka Yüz
+    0, 1, 2,     3, 4, 5,
 
-      // Ön Yüz
-      4, 5, 6,
-      6, 7, 4,
+    // 2. Grup (Satır 6-11): Ön Yüz
+    6, 7, 8,     9, 10, 11,
 
-      // Sol Yüz
-      8, 9, 10,
-      10, 11, 8,
+    // 3. Grup (Satır 12-17): Sol Yüz
+    12, 13, 14,  15, 16, 17,
 
-      // Sağ Yüz
-      12, 13, 14,
-      14, 15, 12,
+    // 4. Grup (Satır 18-23): Sağ Yüz
+    18, 19, 20,  21, 22, 23,
 
-      // Alt Yüz
-      16, 17, 18,
-      18, 19, 16,
+    // 5. Grup (Satır 24-29): Alt Yüz
+    24, 25, 26,  27, 28, 29,
 
-      // Üst Yüz
-      20, 21, 22,
-      22, 23, 20
-  };
+    // 6. Grup (Satır 30-35): Üst Yüz
+    30, 31, 32,  33, 34, 35
+};
+
   
   VertexArray va;
   VertexBuffer vb(vertices,sizeof(vertices));
   
   VertexBufferLayout layout;
+  layout.push<float>(3);
   layout.push<float>(3);
   layout.push<float>(2);
   va.addBuffer(vb,layout);
@@ -166,19 +161,26 @@ int main(void) {
     /* Render here */
     renderer.clear();
     
+    view = glm::lookAt(camera.m_CameraPos,camera.m_CameraPos+camera.m_CameraFront,camera.m_CameraUp);
+
+    shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
+    shader.setUniform4f("u_Color",clearColor.x,clearColor.y,clearColor.z,clearColor.w);
+
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
     dirtTexture.bind(0);
     brickTexture.bind(1);
-
+    shader.setUniform4f("u_LightPos",translation2.x,translation2.y,translation2.z,1.0);
     
     {
-      model = glm::translate(glm::mat4(1.0f),translation2);
-      model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
-      sendData(shader,proj,model,view);
-      renderer.draw(va,ib,shader);
+    shader.setUniform4f("u_AmbientLight",1.0f,1.0f,1.0f,1.0);
+    model = glm::translate(glm::mat4(1.0f),translation2);
+    model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
+    sendData(shader,proj,model,view);
+    renderer.draw(va,ib,shader);
+    shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
     }
     {
       shader.setUniform1i("u_TextureSlot",1);
@@ -206,6 +208,7 @@ int main(void) {
     ImGui::Text("selam");
     ImGui::SliderFloat3("Konum: ",&translation.x,-((int)width / 2),(float)width);
     ImGui::SliderFloat3("Konum 2: ",&translation2.x,-((int)width / 2),(float)width);
+    ImGui::SliderFloat("Ambians isik seviyesi",&ambientLevel,0.0f,1.0f);
     ImGui::ColorEdit3("Renk: ",(float*)&clearColor);
 
     ImGui::End();
@@ -242,7 +245,6 @@ int main(void) {
       camera.m_CameraPos += glm::normalize(glm::cross(camera.m_CameraFront , camera.m_CameraUp));
     }}
 
-    view = glm::lookAt(camera.m_CameraPos,camera.m_CameraPos+camera.m_CameraFront,camera.m_CameraUp);
 
     glfwSwapBuffers(window);
 
