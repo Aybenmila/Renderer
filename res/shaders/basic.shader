@@ -38,7 +38,7 @@ uniform vec4 u_LightPos;
 uniform sampler2D u_TextureSlot;
 uniform float u_UseTexture;
 uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform vec4 u_AmbientLight; // C++'tan gelen vec4 (ambient.r, ambient.g, ambient.b, ambient.a)
+uniform vec4 u_AmbientLight; 
 
 void main()
 {
@@ -46,16 +46,15 @@ void main()
     vec3 norm = normalize(v_Normal);
     vec3 lightDir = normalize(lightPos - v_FragPos);
 
-    // Diffuse (Yayılan) Işık Hesaplaması
+
     float diff = max(dot(norm, lightDir), 0.0);
     vec3 diffuse = diff * vec3(1.0, 1.0, 1.0); 
     
-    // ÇÖZÜM: u_AmbientLight'ın sadece ilk 3 bileşenini (.rgb) diffuse (vec3) ile topluyoruz
+
     vec3 lightingResult = (u_AmbientLight.rgb + diffuse) * u_Color.rgb;
 
     if (u_UseTexture > 0.5)
     {
-        // Doku rengini alırken dokunun kendi alpha kanalını korumak daha sağlıklıdır
         vec4 texColor = texture(u_TextureSlot, v_TexCoords);
         color = vec4(texColor.rgb * lightingResult, texColor.a);
     }

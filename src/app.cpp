@@ -32,7 +32,6 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
 int main(void) {
   GLFWwindow *window;
 
-  /* Initialize the library */
   if (!glfwInit())
     return -1;
 
@@ -103,27 +102,26 @@ int main(void) {
 
   };
 
-unsigned int indices[] = {
-    // 1. Grup (Satır 0-5): Arka Yüz
-    0, 1, 2,     3, 4, 5,
+  unsigned int indices[] = {
+      // 1. Grup (Satır 0-5): Arka Yüz
+      0, 1, 2,     3, 4, 5,
 
-    // 2. Grup (Satır 6-11): Ön Yüz
-    6, 7, 8,     9, 10, 11,
+      // 2. Grup (Satır 6-11): Ön Yüz
+      6, 7, 8,     9, 10, 11,
 
-    // 3. Grup (Satır 12-17): Sol Yüz
-    12, 13, 14,  15, 16, 17,
+      // 3. Grup (Satır 12-17): Sol Yüz
+      12, 13, 14,  15, 16, 17,
 
-    // 4. Grup (Satır 18-23): Sağ Yüz
-    18, 19, 20,  21, 22, 23,
+      // 4. Grup (Satır 18-23): Sağ Yüz
+      18, 19, 20,  21, 22, 23,
 
-    // 5. Grup (Satır 24-29): Alt Yüz
-    24, 25, 26,  27, 28, 29,
+      // 5. Grup (Satır 24-29): Alt Yüz
+      24, 25, 26,  27, 28, 29,
 
-    // 6. Grup (Satır 30-35): Üst Yüz
-    30, 31, 32,  33, 34, 35
-};
+      // 6. Grup (Satır 30-35): Üst Yüz
+      30, 31, 32,  33, 34, 35
+  };
 
-  
   VertexArray va;
   VertexBuffer vb(vertices,sizeof(vertices));
   
@@ -142,7 +140,7 @@ unsigned int indices[] = {
   glm::mat4 model;
   
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
-  Texture brickTexture("../res/textures/brickTexture.png",GL_CLAMP_TO_EDGE);
+  Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
   
   GlCall(glEnable(GL_BLEND));
   glEnable(GL_DEPTH_TEST);
@@ -204,12 +202,11 @@ unsigned int indices[] = {
       renderer.draw(va,ib,shader);
     }
 
-    ImGui::Begin("Test Window");
-    ImGui::Text("selam");
-    ImGui::SliderFloat3("Konum: ",&translation.x,-((int)width / 2),(float)width);
-    ImGui::SliderFloat3("Konum 2: ",&translation2.x,-((int)width / 2),(float)width);
-    ImGui::SliderFloat("Ambians isik seviyesi",&ambientLevel,0.0f,1.0f);
-    ImGui::ColorEdit3("Renk: ",(float*)&clearColor);
+    ImGui::Begin("Debug Menu");
+    ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((int)width / 2),(float)width);
+    ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((int)width / 2),(float)width);
+    ImGui::Text("Light Level");ImGui::SameLine();ImGui::SliderFloat("##Light Level",&ambientLevel,0.0f,1.0f);
+    ImGui::Text("Color");ImGui::SameLine();ImGui::ColorEdit3("##Color",(float*)&clearColor);
 
     ImGui::End();
 
@@ -244,7 +241,6 @@ unsigned int indices[] = {
     {
       camera.m_CameraPos += glm::normalize(glm::cross(camera.m_CameraFront , camera.m_CameraUp));
     }}
-
 
     glfwSwapBuffers(window);
 
