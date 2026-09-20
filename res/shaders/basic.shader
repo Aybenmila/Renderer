@@ -28,10 +28,16 @@ void main()
 #shader fragment
 #version 460 core
 
+struct Material {
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+    float shininess;
+};
+
 layout(location = 0) out vec4 color;
 
 const int MAX_LIGHTS = 100;
-float specularStrength = 0.5;
 
 in vec2 v_TexCoords;
 in vec3 v_Normal;
@@ -42,46 +48,53 @@ uniform int u_LightCount;
 
 uniform sampler2D u_TextureSlot; 
 uniform float u_UseTexture;
-uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform vec4 u_AmbientLight = vec4(0.2, 0.2, 0.2, 1.0); 
+uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0); 
 uniform vec3 u_ViewPos;
+
+// Dışarıdan (C++ tarafından) yüklenecek Material uniform'u
+uniform Material u_Material;
 
 void main()
 {
+    // 1. Temel Dokusal Renk
     vec4 baseColor = u_Color;
     if (u_UseTexture > 0.5)
     {
         baseColor = texture(u_TextureSlot, v_TexCoords) * u_Color;
     }
 
-    // 2. Işık Hesaplaması
     vec3 totalDiffuse = vec3(0.0);
-    vec3 totalSpecular = vec3(0.0); // Çoklu specular birikimi için eklendi
+    vec3 totalSpecular = vec3(0.0);
     vec3 norm = normalize(v_Normal);
-    vec3 viewDir = normalize(u_ViewPos - v_FragPos); // Kameraya doğru olan yön
+    vec3 viewDir = normalize(u_ViewPos - v_FragPos);
 
+    // 2. Çoklu Işık Döngüsü
     if (u_LightCount > 0)
     {
         for (int i = 0; i < u_LightCount; i++)
         {
             vec3 lightPos = vec3(u_LightList[i * 3], u_LightList[i * 3 + 1], u_LightList[i * 3 + 2]); 
-            
             vec3 lightDir = normalize(lightPos - v_FragPos);
-            float diff = max(dot(norm, lightDir), 0.0);
             
-            totalDiffuse += diff * vec3(1.0, 1.0, 1.0); 
+            // Diffuse
+            float diff = max(dot(norm, lightDir), 0.0);
+            totalDiffuse += diff * u_Material.diffuse;
 
+            // Specular
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
-                float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
-                totalSpecular += specularStrength * spec * vec3(1.0, 1.0, 1.0); // Her ışığın parlaması toplanıyor
+                float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
+                totalSpecular += spec * u_Material.specular;
             }
         }
     }
 
-    // Tüm ışık bileşenlerinin toplamı
-    vec3 resultLighting = u_AmbientLight.rgb + totalDiffuse + totalSpecular;
+    // 3. Ambient
+    vec3 ambientResult =  u_Material.ambient;
 
-    color = vec4(baseColor.rgb * resultLighting, baseColor.a);
+    // 4. Renklerin Birleştirilmesi
+    vec3 resultLighting = ambientResult + totalDiffuse;
+    
+    color = vec4(baseColor.rgb * resultLighting + totalSpecular, baseColor.a);
 }

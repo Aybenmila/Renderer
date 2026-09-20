@@ -116,22 +116,16 @@ int main(void) {
   };
 
   unsigned int indices[] = {
-      // 1. Grup (Satır 0-5): Arka Yüz
       0, 1, 2,     3, 4, 5,
 
-      // 2. Grup (Satır 6-11): Ön Yüz
       6, 7, 8,     9, 10, 11,
 
-      // 3. Grup (Satır 12-17): Sol Yüz
       12, 13, 14,  15, 16, 17,
 
-      // 4. Grup (Satır 18-23): Sağ Yüz
       18, 19, 20,  21, 22, 23,
 
-      // 5. Grup (Satır 24-29): Alt Yüz
       24, 25, 26,  27, 28, 29,
 
-      // 6. Grup (Satır 30-35): Üst Yüz
       30, 31, 32,  33, 34, 35
   };
 
@@ -176,8 +170,6 @@ int main(void) {
     
     view = glm::lookAt(camera.m_CameraPos,camera.m_CameraPos+camera.m_CameraFront,camera.m_CameraUp);
 
-    shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
-    shader.setUniform4f("u_Color",clearColor.x,clearColor.y,clearColor.z,clearColor.w);
     shader.setUniform3f("u_ViewPos", camera.m_CameraPos.x, camera.m_CameraPos.y, camera.m_CameraPos.z);
 
     ImGui_ImplOpenGL3_NewFrame();
@@ -190,15 +182,25 @@ int main(void) {
     
     {
     glm::vec3 position = translation2;
-    shader.setUniform4f("u_AmbientLight",1.0f,1.0f,1.0f,1.0);
+    shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
+    shader.setMaterial(glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
     model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
-    shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
+    shader.setMaterial(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
     appendData(lightPos,lastIndex,position);
     }
     {
+      shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(1.0,1.0,1.0),glm::vec3(1.0,1.0,1.0),255);
+      shader.setUniform1i("u_TextureSlot",1);
+      shader.setUniform1f("u_UseTexture",1.0f);
+      model = glm::translate(glm::mat4(1.0f),translation);
+      sendData(shader,proj,model,view);
+      renderer.draw(va,ib,shader);
+    }
+    {
+      shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(0.0,1.0,0.0),glm::vec3(1.0,0.0,1.0),31);
       shader.setUniform1i("u_TextureSlot",1);
       shader.setUniform1f("u_UseTexture",1.0f);
       model = glm::translate(glm::mat4(1.0f),translation);
@@ -265,7 +267,7 @@ int main(void) {
 
   ImGui_ImplOpenGL3_Shutdown();
   ImGui_ImplGlfw_Shutdown();
-  ImGui::DestroyContext();
+  ImGui::DestroyContext(nullptr);
 }
     
   return 0;

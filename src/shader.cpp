@@ -141,3 +141,11 @@ unsigned int Shader::getUniformLocation(const std::string &name)
   m_LocationCache[name] = location;
   return location;
 }
+
+void Shader::setMaterial(const glm::vec3& ambient, const glm::vec3& diffuse, const glm::vec3& specular, const float& shininess)
+{ 
+  setUniform3f("u_Material.ambient", ambient.x, ambient.y, ambient.z);
+  setUniform3f("u_Material.diffuse", diffuse.x, diffuse.y, diffuse.z);
+  setUniform3f("u_Material.specular", specular.x, specular.y, specular.z);
+  setUniform1f("u_Material.shininess", shininess);
+}
