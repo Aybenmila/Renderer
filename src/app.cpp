@@ -20,6 +20,9 @@ static glm::vec3 translation(0,0,0);
 static glm::vec3 translation2(450.0f,300.0f,0.0f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
+constexpr int MAX_LIGHTS = 100;
+static int lastIndex = 0; 
+
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -27,6 +30,16 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
   shader.setUniformMat4f("u_Proj",proj);
   shader.setUniformMat4f("u_View",view);
   shader.setUniformMat4f("u_Model",model);
+}
+
+void appendData(float arr[],int& index, glm::vec3 pos)
+{
+  if(index + 3 <= MAX_LIGHTS *3)
+  {
+    arr[index++] = pos.x;
+    arr[index++] = pos.y;
+    arr[index++] = pos.z;
+  }
 }
 
 int main(void) {
@@ -122,6 +135,8 @@ int main(void) {
       30, 31, 32,  33, 34, 35
   };
 
+  float lightPos[MAX_LIGHTS*3];
+
   VertexArray va;
   VertexBuffer vb(vertices,sizeof(vertices));
   
@@ -133,12 +148,12 @@ int main(void) {
   
   IndexBuffer ib(indices,36);
 
-  glm::mat4 trans = glm::mat4(1.0f);
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
-  Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,-1.0f),view);
   glm::mat4 model;
   
+  Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,-1.0f),view);
+
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
   Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
   
@@ -173,12 +188,14 @@ int main(void) {
     shader.setUniform4f("u_LightPos",translation2.x,translation2.y,translation2.z,1.0);
     
     {
+    glm::vec3 position = translation2;
     shader.setUniform4f("u_AmbientLight",1.0f,1.0f,1.0f,1.0);
-    model = glm::translate(glm::mat4(1.0f),translation2);
+    model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
     shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
+    appendData(lightPos,lastIndex,position);
     }
     {
       shader.setUniform1i("u_TextureSlot",1);
@@ -190,17 +207,6 @@ int main(void) {
       renderer.draw(va,ib,shader);
     }
     
-
-    for(int i=0;i<10;i++){
-      shader.setUniform1i("u_TextureSlot",0);
-      shader.setUniform1f("u_UseTexture",1.0f);
-      float coord = -450 + 200.0f*i;
-      model = glm::translate(glm::mat4(1.0f),glm::vec3(coord,20.0f,0));
-      model = glm::rotate(model,glm::radians(angle),glm::vec3(1.0f,0.0f,1.0f));
-      model = glm::rotate(model,glm::radians(-angle),glm::vec3(0.0f,1.0f,0.0f));
-      sendData(shader,proj,model,view);
-      renderer.draw(va,ib,shader);
-    }
 
     ImGui::Begin("Debug Menu");
     ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((int)width / 2),(float)width);
@@ -247,8 +253,14 @@ int main(void) {
     glfwPollEvents();
 
     angle++;
+    if(sizeof(lightPos) > 0)
+    {
+      shader.setUniform1fv("u_LightList",lightPos,sizeof(lightPos)/sizeof(lightPos[0]));
+      shader.setUniform1i("u_LightCount",lastIndex/3);
+    }
     shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
     shader.setUniform1f("u_UseTexture",0.0f);
+    lastIndex = 0;
   }//Main Loopun Sonu
 
   ImGui_ImplOpenGL3_Shutdown();
