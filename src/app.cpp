@@ -178,6 +178,7 @@ int main(void) {
 
     shader.setUniform4f("u_AmbientLight",ambientLevel,ambientLevel,ambientLevel,ambientLevel);
     shader.setUniform4f("u_Color",clearColor.x,clearColor.y,clearColor.z,clearColor.w);
+    shader.setUniform3f("u_ViewPos", camera.m_CameraPos.x, camera.m_CameraPos.y, camera.m_CameraPos.z);
 
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -201,12 +202,11 @@ int main(void) {
       shader.setUniform1i("u_TextureSlot",1);
       shader.setUniform1f("u_UseTexture",1.0f);
       model = glm::translate(glm::mat4(1.0f),translation);
-      model = glm::rotate(model,glm::radians(angle),glm::vec3(1.0f,0.0f,1.0f));
-      model = glm::rotate(model,glm::radians(-angle),glm::vec3(0.0f,1.0f,0.0f));
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     
+
 
     ImGui::Begin("Debug Menu");
     ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((int)width / 2),(float)width);
