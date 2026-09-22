@@ -21,7 +21,7 @@ void VertexArray::addBuffer(const VertexBuffer &vb , const VertexBufferLayout &l
     {
         const auto &element = elements[i];
         GlCall(glEnableVertexAttribArray(i));
-        GlCall(glVertexAttribPointer(i,element.count,element.type,element.normalized,layout.getStride(),(const unsigned int*)offset));
+        GlCall(glVertexAttribPointer(i, element.count, element.type, element.normalized, layout.getStride(), (const void*)(uintptr_t)offset));
         offset += element.count * VertexBufferElement::getSizeOfType(element.type);
     }
 }

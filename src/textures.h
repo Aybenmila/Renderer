@@ -19,7 +19,6 @@ public:
     void bind(unsigned int slot = 0)const;
     void unBind()const;
 
-
     inline int getWidth();
     inline int getHeight();
 };

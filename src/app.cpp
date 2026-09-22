@@ -20,7 +20,7 @@ static glm::vec3 translation(0,0,0);
 static glm::vec3 translation2(450.0f,300.0f,0.0f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
-constexpr int MAX_LIGHTS = 100;
+constexpr int MAX_LIGHTS = 80;
 static int lastIndex = 0; 
 
 
@@ -32,13 +32,25 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
   shader.setUniformMat4f("u_Model",model);
 }
 
-void appendData(float arr[],int& index, glm::vec3 pos)
+void appendData(float arr[],int& index, const glm::vec3& pos, const glm::vec3& amb , const glm::vec3& diff , const glm::vec3& spec)
 {
-  if(index + 3 <= MAX_LIGHTS *3)
+  if(index + 12 <= MAX_LIGHTS *12)
   {
     arr[index++] = pos.x;
     arr[index++] = pos.y;
     arr[index++] = pos.z;
+
+    arr[index++] = amb.x;
+    arr[index++] = amb.y;
+    arr[index++] = amb.z;
+
+    arr[index++] = diff.x;
+    arr[index++] = diff.y;
+    arr[index++] = diff.z;
+
+    arr[index++] = spec.x;
+    arr[index++] = spec.y;
+    arr[index++] = spec.z;
   }
 }
 
@@ -129,7 +141,7 @@ int main(void) {
       30, 31, 32,  33, 34, 35
   };
 
-  float lightPos[MAX_LIGHTS*3];
+  float lightPos[MAX_LIGHTS*12];
 
   VertexArray va;
   VertexBuffer vb(vertices,sizeof(vertices));
@@ -163,7 +175,7 @@ int main(void) {
   ImGui::StyleColorsDark();
   ImGui_ImplGlfw_InitForOpenGL(window,true);
   ImGui_ImplOpenGL3_Init("#version 460");
-
+  
   while (!glfwWindowShouldClose(window)) {
     /* Render here */
     renderer.clear();
@@ -189,7 +201,7 @@ int main(void) {
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
     shader.setMaterial(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
-    appendData(lightPos,lastIndex,position);
+    appendData(lightPos,lastIndex,position,glm::vec3(1.0,1.0,1.0),glm::vec3(0.1,0.1,0.1),glm::vec3(1.0,1.0,1.0));
     }
     {
       shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(1.0,1.0,1.0),glm::vec3(1.0,1.0,1.0),255);
@@ -258,7 +270,7 @@ int main(void) {
     if(sizeof(lightPos) > 0)
     {
       shader.setUniform1fv("u_LightList",lightPos,sizeof(lightPos)/sizeof(lightPos[0]));
-      shader.setUniform1i("u_LightCount",lastIndex/3);
+      shader.setUniform1i("u_LightCount",lastIndex/12);
     }
     shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
     shader.setUniform1f("u_UseTexture",0.0f);
