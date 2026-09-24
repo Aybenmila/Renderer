@@ -18,6 +18,12 @@ Texture::Texture(const std::string& path, unsigned int renderType)
     GlCall(glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,m_Width,m_Height,0,GL_RGBA,GL_UNSIGNED_BYTE,m_LocalBuffer));
     GlCall(glBindTexture(GL_TEXTURE_2D,0))
 
+    handler = glGetTextureHandleARB(m_RendererId);
+
+    if(handler != 0)
+    {
+        glMakeTextureHandleResidentARB(handler); 
+    }
     if(m_LocalBuffer)
     {
         stbi_image_free(m_LocalBuffer);
@@ -26,13 +32,7 @@ Texture::Texture(const std::string& path, unsigned int renderType)
 }
 Texture::~Texture()
 {
+    glMakeImageHandleNonResidentARB(handler);
     GlCall(glDeleteTextures(1,&m_RendererId));
 };
 
-void Texture::bind(unsigned int slot) const
-{
-    GlCall(glActiveTexture(GL_TEXTURE0 + slot));
-    GlCall(glBindTexture(GL_TEXTURE_2D,m_RendererId));
-    
-};
-void Texture::unBind() const{};

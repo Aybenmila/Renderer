@@ -13,6 +13,7 @@
 #include "shader.h"
 #include "textures.h"
 #include "camera.h"
+#include "ssbo.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -21,8 +22,8 @@ static glm::vec3 translation2(450.0f,300.0f,0.0f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
 constexpr int MAX_LIGHTS = 80;
-static int lastIndex = 0; 
-
+static unsigned int ssboIndex = 0;
+static std::vector<float> lightPos(MAX_LIGHTS*12);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -32,27 +33,25 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
   shader.setUniformMat4f("u_Model",model);
 }
 
-void appendData(float arr[],int& index, const glm::vec3& pos, const glm::vec3& amb , const glm::vec3& diff , const glm::vec3& spec)
+
+SSBO<float>* lightBuffer = nullptr; 
+
+
+
+void appendData(std::vector<float>& vec, const glm::vec3& pos, const glm::vec3& amb, const glm::vec3& diff, const glm::vec3& spec)
 {
-  if(index + 12 <= MAX_LIGHTS *12)
-  {
-    arr[index++] = pos.x;
-    arr[index++] = pos.y;
-    arr[index++] = pos.z;
-
-    arr[index++] = amb.x;
-    arr[index++] = amb.y;
-    arr[index++] = amb.z;
-
-    arr[index++] = diff.x;
-    arr[index++] = diff.y;
-    arr[index++] = diff.z;
-
-    arr[index++] = spec.x;
-    arr[index++] = spec.y;
-    arr[index++] = spec.z;
-  }
+    if (vec.size() + 12 <= MAX_LIGHTS * 12)
+    {
+        vec.insert(vec.end(), {
+            pos.x,  pos.y,  pos.z,
+            amb.x,  amb.y,  amb.z,
+            diff.x, diff.y, diff.z,
+            spec.x, spec.y, spec.z
+        });
+    }
 }
+
+
 
 int main(void) {
   GLFWwindow *window;
@@ -126,6 +125,7 @@ int main(void) {
     -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
 
   };
+  lightBuffer = new SSBO<float>(lightPos, ssboIndex);
 
   unsigned int indices[] = {
       0, 1, 2,     3, 4, 5,
@@ -141,7 +141,8 @@ int main(void) {
       30, 31, 32,  33, 34, 35
   };
 
-  float lightPos[MAX_LIGHTS*12];
+
+
 
   VertexArray va;
   VertexBuffer vb(vertices,sizeof(vertices));
@@ -176,6 +177,8 @@ int main(void) {
   ImGui_ImplGlfw_InitForOpenGL(window,true);
   ImGui_ImplOpenGL3_Init("#version 460");
   
+  int textureSlotLoc = glGetUniformLocation(shader.GetRendererID(), "u_TextureSlot");
+
   while (!glfwWindowShouldClose(window)) {
     /* Render here */
     renderer.clear();
@@ -188,8 +191,6 @@ int main(void) {
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    dirtTexture.bind(0);
-    brickTexture.bind(1);
     shader.setUniform4f("u_LightPos",translation2.x,translation2.y,translation2.z,1.0);
     
     {
@@ -201,20 +202,20 @@ int main(void) {
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
     shader.setMaterial(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
-    appendData(lightPos,lastIndex,position,glm::vec3(1.0,1.0,1.0),glm::vec3(0.1,0.1,0.1),glm::vec3(1.0,1.0,1.0));
+    appendData(lightPos,position,glm::vec3(1.0,1.0,1.0),glm::vec3(0.2,0.2,0.2),glm::vec3(0.5,0.5,0.5));
     }
     {
       shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(1.0,1.0,1.0),glm::vec3(1.0,1.0,1.0),255);
-      shader.setUniform1i("u_TextureSlot",1);
       shader.setUniform1f("u_UseTexture",1.0f);
+      glUniformHandleui64ARB(textureSlotLoc, dirtTexture.handler);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     {
       shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(0.0,1.0,0.0),glm::vec3(1.0,0.0,1.0),31);
-      shader.setUniform1i("u_TextureSlot",1);
       shader.setUniform1f("u_UseTexture",1.0f);
+      glUniformHandleui64ARB(textureSlotLoc, brickTexture.handler);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
@@ -266,15 +267,16 @@ int main(void) {
 
     glfwPollEvents();
 
+    lightBuffer->Update(lightPos); 
+
     angle++;
-    if(sizeof(lightPos) > 0)
+    if(lightPos.size() > 0)
     {
-      shader.setUniform1fv("u_LightList",lightPos,sizeof(lightPos)/sizeof(lightPos[0]));
-      shader.setUniform1i("u_LightCount",lastIndex/12);
+      shader.setUniform1i("u_LightCount",lightPos.size());
     }
     shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
     shader.setUniform1f("u_UseTexture",0.0f);
-    lastIndex = 0;
+    lightPos.clear();
   }//Main Loopun Sonu
 
   ImGui_ImplOpenGL3_Shutdown();

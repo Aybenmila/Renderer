@@ -13,11 +13,11 @@ private:
     unsigned int m_TextureRenderType;
 
 public:
+    uint64_t handler;
     Texture(const std::string& path,unsigned int renderType);
     ~Texture();
 
-    void bind(unsigned int slot = 0)const;
-    void unBind()const;
+
 
     inline int getWidth();
     inline int getHeight();

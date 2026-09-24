@@ -1,9 +1,9 @@
 #shader vertex
 #version 460 core
 
-layout(location = 0) in vec4 position;
-layout(location = 1) in vec3 normals;     
-layout(location = 2) in vec2 texCoords;
+layout(location = 0) in vec3 a_Pos;
+layout(location = 1) in vec3 a_Normal;
+layout(location = 2) in vec2 a_TexCoord;
 
 out vec2 v_TexCoords;
 out vec3 v_Normal;
@@ -15,18 +15,16 @@ uniform mat4 u_Model;
 
 void main()
 {
-    gl_Position = u_Proj * u_View * u_Model * position;
-    v_TexCoords = texCoords;
-    
-    v_Normal =  mat3(transpose(inverse(u_Model))) * normals;
-    
-    v_FragPos = vec3(u_Model * position); 
+    v_TexCoords = a_TexCoord;
+    v_Normal = mat3(transpose(inverse(u_Model))) * a_Normal;
+    v_FragPos = vec3(u_Model * vec4(a_Pos, 1.0));
+
+    gl_Position = u_Proj * u_View * vec4(v_FragPos, 1.0);
 }
-
-
 
 #shader fragment
 #version 460 core
+#extension GL_ARB_bindless_texture : require
 
 struct Material {
     vec3 ambient;
@@ -37,26 +35,25 @@ struct Material {
 
 layout(location = 0) out vec4 color;
 
-const int MAX_LIGHTS = 80;
-
 in vec2 v_TexCoords;
 in vec3 v_Normal;
 in vec3 v_FragPos;
 
-uniform float u_LightList[MAX_LIGHTS * 12]; 
 uniform int u_LightCount;
-
-uniform sampler2D u_TextureSlot; 
+layout(bindless_sampler) uniform sampler2D u_TextureSlot; 
 uniform float u_UseTexture;
 uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0); 
 uniform vec3 u_ViewPos;
-
-// Dışarıdan (C++ tarafından) yüklenecek Material uniform'u
 uniform Material u_Material;
+
+// SSBO Tanımlaması (Binding 0)
+layout(std430, binding = 0) buffer u_LightList
+{
+    float u_LightRaw[];
+};
 
 void main()
 {
-    // 1. Temel Dokusal Renk
     vec4 baseColor = u_Color;
     if (u_UseTexture > 0.5)
     {
@@ -70,30 +67,27 @@ void main()
     vec3 norm = normalize(v_Normal);
     vec3 viewDir = normalize(u_ViewPos - v_FragPos);
 
-    // 2. Çoklu Işık Döngüsü
     if (u_LightCount > 0)
     {
         for (int i = 0; i < u_LightCount; i++)
         {
             int baseIndex = i * 12;
 
-            // Dizi Elemanlarını Çekme:
-            // [0..2]: Position | [3..5]: Ambient | [6..8]: Diffuse | [9..11]: Specular
-            vec3 lightPos      = vec3(u_LightList[baseIndex],     u_LightList[baseIndex + 1],  u_LightList[baseIndex + 2]); 
-            vec3 lightAmbient  = vec3(u_LightList[baseIndex + 3], u_LightList[baseIndex + 4],  u_LightList[baseIndex + 5]);
-            vec3 lightDiffuse  = vec3(u_LightList[baseIndex + 6], u_LightList[baseIndex + 7],  u_LightList[baseIndex + 8]);
-            vec3 lightSpecular = vec3(u_LightList[baseIndex + 9], u_LightList[baseIndex + 10], u_LightList[baseIndex + 11]);
+            vec3 lightPos      = vec3(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1],  u_LightRaw[baseIndex + 2]); 
+            vec3 lightAmbient  = vec3(u_LightRaw[baseIndex + 3], u_LightRaw[baseIndex + 4],  u_LightRaw[baseIndex + 5]);
+            vec3 lightDiffuse  = vec3(u_LightRaw[baseIndex + 6], u_LightRaw[baseIndex + 7],  u_LightRaw[baseIndex + 8]);
+            vec3 lightSpecular = vec3(u_LightRaw[baseIndex + 9], u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11]);
 
             vec3 lightDir = normalize(lightPos - v_FragPos);
             
-            // A) Ambient (Ortam Işığı Hesabı)
+            // Ambient
             totalAmbient += lightAmbient * u_Material.ambient;
 
-            // B) Diffuse (Yaylan Işık Hesabı)
+            // Diffuse
             float diff = max(dot(norm, lightDir), 0.0);
             totalDiffuse += diff * lightDiffuse * u_Material.diffuse;
 
-            // C) Specular (Parlama Işığı Hesabı)
+            // Specular
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
@@ -104,13 +98,9 @@ void main()
     }
     else
     {
-        // Hiç ışık yoksa varsayılan materyal ortam ışığı
         totalAmbient = u_Material.ambient;
     }
 
-    // 3. Renklerin Birleştirilmesi
     vec3 resultLighting = totalAmbient + totalDiffuse;
-    
-    // Parlama ışığını (Specular) nesne renginden bağımsız olarak üstüne ekliyoruz
     color = vec4(baseColor.rgb * resultLighting + totalSpecular, baseColor.a);
 }
