@@ -26,9 +26,11 @@ void main()
 #version 460 core
 #extension GL_ARB_bindless_texture : require
 
+// TÜM SAMPLER'LARI BINDLESS YAPAN SATIR (ŞART)
+layout(bindless_sampler) uniform;
+
 struct Material {
-    vec3 ambient;
-    vec3 diffuse;
+    sampler2D diffuse; // uint64_t YERİNE sampler2D YAPILDI
     vec3 specular;
     float shininess;
 };
@@ -40,7 +42,6 @@ in vec3 v_Normal;
 in vec3 v_FragPos;
 
 uniform int u_LightCount;
-layout(bindless_sampler) uniform sampler2D u_TextureSlot; 
 uniform float u_UseTexture;
 uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0); 
 uniform vec3 u_ViewPos;
@@ -55,9 +56,13 @@ layout(std430, binding = 0) buffer u_LightList
 void main()
 {
     vec4 baseColor = u_Color;
+    
+    // Doğrudan Material.diffuse Sampler'ı Okunuyor
+    vec3 texColor = texture(u_Material.diffuse, v_TexCoords).rgb;
+
     if (u_UseTexture > 0.5)
     {
-        baseColor = texture(u_TextureSlot, v_TexCoords) * u_Color;
+        baseColor = vec4(texColor, 1.0) * u_Color;
     }
 
     vec3 totalAmbient  = vec3(0.0);
@@ -81,11 +86,11 @@ void main()
             vec3 lightDir = normalize(lightPos - v_FragPos);
             
             // Ambient
-            totalAmbient += lightAmbient * u_Material.ambient;
+            totalAmbient += lightAmbient * texColor;
 
             // Diffuse
             float diff = max(dot(norm, lightDir), 0.0);
-            totalDiffuse += diff * lightDiffuse * u_Material.diffuse;
+            totalDiffuse += diff * lightDiffuse * texColor;
 
             // Specular
             if (diff > 0.0) 
@@ -98,7 +103,7 @@ void main()
     }
     else
     {
-        totalAmbient = u_Material.ambient;
+        totalAmbient = vec3(0.1) * texColor;
     }
 
     vec3 resultLighting = totalAmbient + totalDiffuse;

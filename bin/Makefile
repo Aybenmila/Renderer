@@ -1,0 +1,2 @@
+all:
+	g++ -g --std=c++17 -I../include -I../include/imgui -L../lib ../src/*.cpp ../src/vendor/stb/stb.cpp ../include/imgui/imgui.cpp ../include/imgui/imgui_draw.cpp ../include/imgui/imgui_tables.cpp ../include/imgui/imgui_widgets.cpp ../include/imgui/imgui_impl_glfw.cpp ../include/imgui/imgui_impl_opengl3.cpp ../src/glad.c -lglfw3 -lopengl32 -lgdi32 -static-libgcc -static-libstdc++ -static -o main

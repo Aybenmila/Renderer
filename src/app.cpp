@@ -38,13 +38,13 @@ SSBO<float>* lightBuffer = nullptr;
 
 
 
-void appendData(std::vector<float>& vec, const glm::vec3& pos, const glm::vec3& amb, const glm::vec3& diff, const glm::vec3& spec)
+void appendData(std::vector<float>& vec, const glm::vec3& pos, const float& amb, const glm::vec3& diff, const glm::vec3& spec)
 {
     if (vec.size() + 12 <= MAX_LIGHTS * 12)
     {
         vec.insert(vec.end(), {
             pos.x,  pos.y,  pos.z,
-            amb.x,  amb.y,  amb.z,
+            amb,  amb,  amb,
             diff.x, diff.y, diff.z,
             spec.x, spec.y, spec.z
         });
@@ -163,6 +163,7 @@ int main(void) {
 
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
   Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
+  Texture pureWhiteDiffuse("../res/textures/pureWhite.png",GL_CLAMP_TO_EDGE);
   
   GlCall(glEnable(GL_BLEND));
   glEnable(GL_DEPTH_TEST);
@@ -177,7 +178,6 @@ int main(void) {
   ImGui_ImplGlfw_InitForOpenGL(window,true);
   ImGui_ImplOpenGL3_Init("#version 460");
   
-  int textureSlotLoc = glGetUniformLocation(shader.GetRendererID(), "u_TextureSlot");
 
   while (!glfwWindowShouldClose(window)) {
     /* Render here */
@@ -195,34 +195,29 @@ int main(void) {
     
     {
     glm::vec3 position = translation2;
-    shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
-    shader.setMaterial(glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
+    shader.setMaterial(pureWhiteDiffuse.handler,glm::vec3(1.0f,1.0f,1.0f),255.f);
     model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
-    shader.setMaterial(glm::vec3(0.0f,0.0f,0.0f),glm::vec3(1.0f,1.0f,1.0f),glm::vec3(1.0f,1.0f,1.0f),255.f);
-    appendData(lightPos,position,glm::vec3(1.0,1.0,1.0),glm::vec3(0.2,0.2,0.2),glm::vec3(0.5,0.5,0.5));
+    shader.setMaterial(pureWhiteDiffuse.handler,glm::vec3(1.0f,1.0f,1.0f),255.f);
+    appendData(lightPos,position,ambientLevel,glm::vec3(1.0f,1.0f,1.0f),glm::vec3(0.5,0.5,0.5));
     }
     {
-      shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(1.0,1.0,1.0),glm::vec3(1.0,1.0,1.0),255);
+      shader.setMaterial(dirtTexture.handler,glm::vec3(1.0,1.0,1.0),255);
       shader.setUniform1f("u_UseTexture",1.0f);
-      glUniformHandleui64ARB(textureSlotLoc, dirtTexture.handler);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     {
-      shader.setMaterial(glm::vec3(ambientLevel,ambientLevel,ambientLevel),glm::vec3(0.0,1.0,0.0),glm::vec3(1.0,0.0,1.0),31);
+      shader.setMaterial(brickTexture.handler,glm::vec3(1.0,0.0,1.0),31);
       shader.setUniform1f("u_UseTexture",1.0f);
-      glUniformHandleui64ARB(textureSlotLoc, brickTexture.handler);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     
-
-
     ImGui::Begin("Debug Menu");
     ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((int)width / 2),(float)width);
     ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((int)width / 2),(float)width);
