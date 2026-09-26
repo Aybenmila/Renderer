@@ -11,25 +11,30 @@ public:
     SSBO(const std::vector<T> &data, unsigned int& slot);
     ~SSBO();
 
-    // UPDATE FONKSİYONUNU SINIF İÇİNE DOĞRU ŞEKİLDE EKLİYORUZ
     void Update(const std::vector<T>& data) {
-        GlCall(glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_RendererID));
-        GlCall(glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, data.size() * sizeof(T), data.data()));
-        GlCall(glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0));
+        if (data.empty()) return;
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_RendererID);
+        // GPU'ya veriyi yaz
+        glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, data.size() * sizeof(T), data.data());
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     }
 };
 
 template<typename T>
 SSBO<T>::SSBO(const std::vector<T> &data, unsigned int& slot) {
     glGenBuffers(1, &m_RendererID);
-    GlCall(glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_RendererID));
-    GlCall(glBufferData(GL_SHADER_STORAGE_BUFFER, data.size() * sizeof(T), data.data(), GL_DYNAMIC_DRAW));
-    GlCall(glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, m_RendererID));
-    GlCall(glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0));
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_RendererID);
+    
+    // HATA ÇÖZÜMÜ: Vektör boş gelse bile GPU'da yer (80 ışık * 12 float) ayırıyoruz
+    size_t allocSize = data.empty() ? (80 * 12 * sizeof(T)) : (data.size() * sizeof(T));
+
+    glBufferData(GL_SHADER_STORAGE_BUFFER, allocSize, data.empty() ? nullptr : data.data(), GL_DYNAMIC_DRAW);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, m_RendererID);
+    glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     slot++;
 }
 
 template<typename T>
 SSBO<T>::~SSBO() {
-    GlCall(glDeleteBuffers(1, &m_RendererID));
+    glDeleteBuffers(1, &m_RendererID);
 }

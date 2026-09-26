@@ -24,6 +24,12 @@ static float ambientLevel = 0.0f;
 constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
 static std::vector<float> lightPos(MAX_LIGHTS*12);
+static float cameraYaw = -90.0f;
+static float cameraPitch = 0.0f;
+float lastX = 450, lastY = 300;
+const static float sensitivity = 0.1f;
+bool firstMouse = true; 
+static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -52,6 +58,35 @@ void appendData(std::vector<float>& vec, const glm::vec3& pos, const float& amb,
 }
 
 
+void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+{
+  if (firstMouse)
+  {
+  lastX = xpos;
+  lastY = ypos;
+  firstMouse = false;
+  }
+  float xoffset = xpos - lastX;
+  float yoffset = lastY - ypos;
+  lastX = xpos;
+  lastY = ypos;
+  float sensitivity = 0.1f;
+  xoffset *= sensitivity;
+  yoffset *= sensitivity;
+  cameraYaw += xoffset;
+  cameraPitch += yoffset;
+  if(cameraPitch > 89.0f)
+  cameraPitch = 89.0f;
+  if(cameraPitch < -89.0f)
+  cameraPitch = -89.0f;
+  glm::vec3 direction;
+  direction.x = cos(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+  direction.y = sin(glm::radians(cameraPitch));
+  direction.z = sin(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+  cameraFront = glm::normalize(direction);
+}
+
+
 
 int main(void) {
   GLFWwindow *window;
@@ -63,7 +98,8 @@ int main(void) {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-  /* Create a windowed mode window and its OpenGL context */
+
+
   int width = 900 , height = 600;
   window = glfwCreateWindow(width, height, "test", NULL, NULL);
   if (!window) {
@@ -75,7 +111,8 @@ int main(void) {
   glfwMakeContextCurrent(window);
   glfwSwapInterval(1);
 
-
+  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  glfwSetCursorPosCallback(window, mouse_callback);
 
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     std::cout << "GLAD initialize edilemedi!" << std::endl;
@@ -158,13 +195,19 @@ int main(void) {
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
   glm::mat4 model;
+  glm::vec3 direction;
+  
+  direction.x = cos(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+  direction.y = sin(glm::radians(cameraPitch));
+  direction.z = sin(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
+
   
   Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,-1.0f),view);
 
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
   Texture specularTest("../res/textures/specularTest.png",GL_CLAMP_TO_EDGE);
   Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
-  Texture pureWhiteDiffuse("../res/textures/pureWhite.png",GL_CLAMP_TO_EDGE);
+  
   
   GlCall(glEnable(GL_BLEND));
   glEnable(GL_DEPTH_TEST);
@@ -181,10 +224,12 @@ int main(void) {
   
 
   while (!glfwWindowShouldClose(window)) {
+
+    
     /* Render here */
     renderer.clear();
     
-    view = glm::lookAt(camera.m_CameraPos,camera.m_CameraPos+camera.m_CameraFront,camera.m_CameraUp);
+    view = glm::lookAt(camera.m_CameraPos,camera.m_CameraPos+cameraFront,camera.m_CameraUp);
 
     shader.setUniform3f("u_ViewPos", camera.m_CameraPos.x, camera.m_CameraPos.y, camera.m_CameraPos.z);
 
@@ -204,7 +249,7 @@ int main(void) {
     appendData(lightPos,position,ambientLevel,glm::vec3(1.0f,1.0f,1.0f),glm::vec3(0.5,0.5,0.5));
     }
     {
-      shader.setMaterial(0,0,255);
+      shader.setMaterial(dirtTexture.handler,0,255);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
@@ -230,11 +275,11 @@ int main(void) {
     //! kontroller Mouse ekle
     {if(glfwGetKey(window,GLFW_KEY_W))
     {
-      camera.m_CameraPos += camera.m_CameraFront;
+      camera.m_CameraPos += cameraFront;
     }
     if(glfwGetKey(window,GLFW_KEY_S))
     {
-      camera.m_CameraPos -= camera.m_CameraFront;
+      camera.m_CameraPos -= cameraFront;
 
     }
     if(glfwGetKey(window,GLFW_KEY_E))
@@ -249,11 +294,11 @@ int main(void) {
     }
     if(glfwGetKey(window,GLFW_KEY_A))
     {
-      camera.m_CameraPos -= glm::normalize(glm::cross(camera.m_CameraFront , camera.m_CameraUp));
+      camera.m_CameraPos -= glm::normalize(glm::cross(cameraFront , camera.m_CameraUp));
     }
     if(glfwGetKey(window,GLFW_KEY_D))
     {
-      camera.m_CameraPos += glm::normalize(glm::cross(camera.m_CameraFront , camera.m_CameraUp));
+      camera.m_CameraPos += glm::normalize(glm::cross(cameraFront , camera.m_CameraUp));
     }}
 
     glfwSwapBuffers(window);
@@ -262,7 +307,12 @@ int main(void) {
 
     lightBuffer->Update(lightPos); 
 
-    angle++;
+    if(cameraPitch > 89.0f)
+      cameraPitch = 89.0f;
+    if(cameraPitch < -89.0f)
+      cameraPitch = -89.0f;
+
+
     if(lightPos.size() > 0)
     {
       shader.setUniform1i("u_LightCount",lightPos.size());
