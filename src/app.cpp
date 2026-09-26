@@ -162,6 +162,7 @@ int main(void) {
   Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,-1.0f),view);
 
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
+  Texture specularTest("../res/textures/specularTest.png",GL_CLAMP_TO_EDGE);
   Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
   Texture pureWhiteDiffuse("../res/textures/pureWhite.png",GL_CLAMP_TO_EDGE);
   
@@ -195,25 +196,24 @@ int main(void) {
     
     {
     glm::vec3 position = translation2;
-    shader.setMaterial(pureWhiteDiffuse.handler,glm::vec3(1.0f,1.0f,1.0f),255.f);
+    shader.setMaterial(pureWhiteDiffuse.handler,pureWhiteDiffuse.handler,255.f);
     model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
-    shader.setMaterial(pureWhiteDiffuse.handler,glm::vec3(1.0f,1.0f,1.0f),255.f);
     appendData(lightPos,position,ambientLevel,glm::vec3(1.0f,1.0f,1.0f),glm::vec3(0.5,0.5,0.5));
     }
     {
-      shader.setMaterial(dirtTexture.handler,glm::vec3(1.0,1.0,1.0),255);
+      shader.setMaterial(dirtTexture.handler,pureWhiteDiffuse.handler,255);
       shader.setUniform1f("u_UseTexture",1.0f);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     {
-      shader.setMaterial(brickTexture.handler,glm::vec3(1.0,0.0,1.0),31);
+      shader.setMaterial(brickTexture.handler,specularTest.handler,31);
       shader.setUniform1f("u_UseTexture",1.0f);
-      model = glm::translate(glm::mat4(1.0f),translation);
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(200.0f,0.0f,0.0f));
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }

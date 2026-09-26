@@ -146,9 +146,10 @@ unsigned int Shader::GetRendererID()
 {
   return m_RendererId;
 }
-void Shader::setMaterial(const uint64_t& diffuse , const glm::vec3& specular, const float& shininess)
+
+void Shader::setMaterial(const uint64_t& diffuse , const uint64_t& specular, const float& shininess)
 { 
   GlCall(glUniformHandleui64ARB(glGetUniformLocation(m_RendererId,"u_Material.diffuse"), diffuse));
-  setUniform3f("u_Material.specular", specular.x, specular.y, specular.z);
+  GlCall(glUniformHandleui64ARB(glGetUniformLocation(m_RendererId,"u_Material.specular"), specular));
   setUniform1f("u_Material.shininess", shininess);
 }

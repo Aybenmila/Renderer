@@ -26,12 +26,12 @@ void main()
 #version 460 core
 #extension GL_ARB_bindless_texture : require
 
-// TÜM SAMPLER'LARI BINDLESS YAPAN SATIR (ŞART)
+
 layout(bindless_sampler) uniform;
 
 struct Material {
-    sampler2D diffuse; // uint64_t YERİNE sampler2D YAPILDI
-    vec3 specular;
+    sampler2D diffuse; 
+    sampler2D specular;
     float shininess;
 };
 
@@ -55,9 +55,8 @@ layout(std430, binding = 0) buffer u_LightList
 
 void main()
 {
+    vec3 specularMap = texture(u_Material.specular,v_TexCoords).rgb; 
     vec4 baseColor = u_Color;
-    
-    // Doğrudan Material.diffuse Sampler'ı Okunuyor
     vec3 texColor = texture(u_Material.diffuse, v_TexCoords).rgb;
 
     if (u_UseTexture > 0.5)
@@ -85,10 +84,8 @@ void main()
 
             vec3 lightDir = normalize(lightPos - v_FragPos);
             
-            // Ambient
             totalAmbient += lightAmbient * texColor;
 
-            // Diffuse
             float diff = max(dot(norm, lightDir), 0.0);
             totalDiffuse += diff * lightDiffuse * texColor;
 
@@ -97,7 +94,7 @@ void main()
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
                 float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
-                totalSpecular += spec * lightSpecular * u_Material.specular;
+                totalSpecular += spec * lightSpecular * specularMap;
             }
         }
     }
