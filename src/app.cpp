@@ -196,7 +196,7 @@ int main(void) {
     
     {
     glm::vec3 position = translation2;
-    shader.setMaterial(pureWhiteDiffuse.handler,pureWhiteDiffuse.handler,255.f);
+    shader.setMaterial(0,0,255.f);
     model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
@@ -204,15 +204,13 @@ int main(void) {
     appendData(lightPos,position,ambientLevel,glm::vec3(1.0f,1.0f,1.0f),glm::vec3(0.5,0.5,0.5));
     }
     {
-      shader.setMaterial(dirtTexture.handler,pureWhiteDiffuse.handler,255);
-      shader.setUniform1f("u_UseTexture",1.0f);
+      shader.setMaterial(0,0,255);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
     {
-      shader.setMaterial(brickTexture.handler,specularTest.handler,31);
-      shader.setUniform1f("u_UseTexture",1.0f);
+      shader.setMaterial(brickTexture.handler,0,31);
       model = glm::translate(glm::mat4(1.0f),glm::vec3(200.0f,0.0f,0.0f));
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
@@ -269,8 +267,7 @@ int main(void) {
     {
       shader.setUniform1i("u_LightCount",lightPos.size());
     }
-    shader.setUniform4f("u_Color",1.0f,1.0f,1.0f,1.0f);
-    shader.setUniform1f("u_UseTexture",0.0f);
+    shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
     lightPos.clear();
   }//Main Loopun Sonu
 

@@ -25,13 +25,13 @@ void main()
 #shader fragment
 #version 460 core
 #extension GL_ARB_bindless_texture : require
-
+#extension GL_ARB_gpu_shader_int64 : require
 
 layout(bindless_sampler) uniform;
 
 struct Material {
-    sampler2D diffuse; 
-    sampler2D specular;
+    uint64_t diffuse; 
+    uint64_t specular;
     float shininess;
 };
 
@@ -42,8 +42,7 @@ in vec3 v_Normal;
 in vec3 v_FragPos;
 
 uniform int u_LightCount;
-uniform float u_UseTexture;
-uniform vec4 u_Color = vec4(1.0, 1.0, 1.0, 1.0); 
+uniform vec3 u_LightColor = vec3(1.0, 1.0, 1.0); 
 uniform vec3 u_ViewPos;
 uniform Material u_Material;
 
@@ -55,14 +54,29 @@ layout(std430, binding = 0) buffer u_LightList
 
 void main()
 {
-    vec3 specularMap = texture(u_Material.specular,v_TexCoords).rgb; 
-    vec4 baseColor = u_Color;
-    vec3 texColor = texture(u_Material.diffuse, v_TexCoords).rgb;
+    vec4 baseColor = vec4(1.0, 1.0, 1.0, 1.0);
+    vec3 texColor;
+    vec3 specularMap;
 
-    if (u_UseTexture > 0.5)
+    if (u_Material.specular != 0uL)
     {
-        baseColor = vec4(texColor, 1.0) * u_Color;
+        specularMap = texture(sampler2D(u_Material.specular), v_TexCoords).rgb;
     }
+    else
+    {
+        specularMap = vec3(0.0, 0.0, 0.0);
+    }
+
+    if (u_Material.diffuse != 0uL)
+    {
+        texColor = texture(sampler2D(u_Material.diffuse), v_TexCoords).rgb;
+    }
+    else
+    {
+        texColor = vec3(1.0, 1.0, 1.0);
+    }
+
+    baseColor = vec4(texColor, 1.0);
 
     vec3 totalAmbient  = vec3(0.0);
     vec3 totalDiffuse  = vec3(0.0);
@@ -84,25 +98,29 @@ void main()
 
             vec3 lightDir = normalize(lightPos - v_FragPos);
             
-            totalAmbient += lightAmbient * texColor;
+            // AMBIENT: u_LightColor eklendi
+            totalAmbient += u_LightColor.rgb * lightAmbient * texColor;
 
+            // DIFFUSE: u_LightColor eklendi
             float diff = max(dot(norm, lightDir), 0.0);
-            totalDiffuse += diff * lightDiffuse * texColor;
+            totalDiffuse += diff * u_LightColor.rgb * lightDiffuse * texColor;
 
-            // Specular
+            // SPECULAR: u_LightColor eklendi
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
                 float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
-                totalSpecular += spec * lightSpecular * specularMap;
+                totalSpecular += spec * u_LightColor.rgb * lightSpecular * specularMap;
             }
         }
     }
     else
     {
-        totalAmbient = vec3(0.1) * texColor;
+
+        totalAmbient = u_LightColor.rgb * vec3(0.1);
     }
 
-    vec3 resultLighting = totalAmbient + totalDiffuse;
-    color = vec4(baseColor.rgb * resultLighting + totalSpecular, baseColor.a);
+
+    vec3 finalColor = totalAmbient + totalDiffuse + totalSpecular;
+    color = vec4(finalColor, baseColor.a);
 }

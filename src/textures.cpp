@@ -20,6 +20,8 @@ Texture::Texture(const std::string& path, unsigned int renderType)
 
     handler = glGetTextureHandleARB(m_RendererId);
 
+    GlCall(glMakeTextureHandleResidentARB(handler));
+
     if(handler != 0)
     {
         glMakeTextureHandleResidentARB(handler); 
