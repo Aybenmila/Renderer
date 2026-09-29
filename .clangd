@@ -1,0 +1,6 @@
+CompileFlags:
+  Compiler: C:/msys64/mingw64/bin/g++.exe
+  Add:
+    - -std=c++17
+    - -I../include
+    - -I../include/imgui

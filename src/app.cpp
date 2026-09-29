@@ -14,22 +14,23 @@
 #include "textures.h"
 #include "camera.h"
 #include "ssbo.h"
+#include "light.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
 static glm::vec3 translation(0,0,0);
-static glm::vec3 translation2(450.0f,300.0f,0.0f);
+static glm::vec3 translation2(0,0,1200.f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
 constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
-static std::vector<float> lightPos(MAX_LIGHTS*12);
 static float cameraYaw = -90.0f;
 static float cameraPitch = 0.0f;
 float lastX = 450, lastY = 300;
 const static float sensitivity = 0.1f;
 bool firstMouse = true; 
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
+Light* lightPos = new Light(MAX_LIGHTS*12);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -39,24 +40,7 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
   shader.setUniformMat4f("u_Model",model);
 }
 
-
 SSBO<float>* lightBuffer = nullptr; 
-
-
-
-void appendData(std::vector<float>& vec, const glm::vec3& pos, const float& amb, const glm::vec3& diff, const glm::vec3& spec)
-{
-    if (vec.size() + 12 <= MAX_LIGHTS * 12)
-    {
-        vec.insert(vec.end(), {
-            pos.x,  pos.y,  pos.z,
-            amb,  amb,  amb,
-            diff.x, diff.y, diff.z,
-            spec.x, spec.y, spec.z
-        });
-    }
-}
-
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
@@ -75,10 +59,8 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
   yoffset *= sensitivity;
   cameraYaw += xoffset;
   cameraPitch += yoffset;
-  if(cameraPitch > 89.0f)
-  cameraPitch = 89.0f;
-  if(cameraPitch < -89.0f)
-  cameraPitch = -89.0f;
+  if(cameraPitch > 89.0f)cameraPitch = 89.0f;
+  if(cameraPitch < -89.0f)cameraPitch = -89.0f;
   glm::vec3 direction;
   direction.x = cos(glm::radians(cameraYaw)) * cos(glm::radians(cameraPitch));
   direction.y = sin(glm::radians(cameraPitch));
@@ -162,7 +144,7 @@ int main(void) {
     -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
 
   };
-  lightBuffer = new SSBO<float>(lightPos, ssboIndex);
+  lightBuffer = new SSBO<float>(lightPos->lightList, ssboIndex);
 
   unsigned int indices[] = {
       0, 1, 2,     3, 4, 5,
@@ -224,7 +206,6 @@ int main(void) {
   
 
   while (!glfwWindowShouldClose(window)) {
-
     
     /* Render here */
     renderer.clear();
@@ -241,13 +222,28 @@ int main(void) {
     
     {
     glm::vec3 position = translation2;
+    glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
+    glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
     shader.setMaterial(0,0,255.f);
     model = glm::translate(glm::mat4(1.0f),position);
     model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
-    appendData(lightPos,position,ambientLevel,glm::vec3(1.0f,1.0f,1.0f),glm::vec3(0.5,0.5,0.5));
+    lightPos->lightList.insert(lightPos->lightList.end(), &position.x, &position.x + 3);
+    lightPos->lightList.insert(lightPos->lightList.end(), 3, ambientLevel);
+    lightPos->lightList.insert(lightPos->lightList.end(), &diffuseLevel.x, &diffuseLevel.x + 3);
+    lightPos->lightList.insert(lightPos->lightList.end(), &specularLevel.x, &specularLevel.x + 3);
+    
     }
+    //Light Rendering
+    lightBuffer->Update(lightPos->lightList);
+    if(lightPos->lightList.size() > 0)
+    {
+      shader.setUniform1i("u_LightCount",lightPos->lightList.size());
+    }
+    shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
+    lightPos->lightList.clear();
+
     {
       shader.setMaterial(dirtTexture.handler,0,255);
       model = glm::translate(glm::mat4(1.0f),translation);
@@ -305,7 +301,7 @@ int main(void) {
 
     glfwPollEvents();
 
-    lightBuffer->Update(lightPos); 
+
 
     if(cameraPitch > 89.0f)
       cameraPitch = 89.0f;
@@ -313,12 +309,7 @@ int main(void) {
       cameraPitch = -89.0f;
 
 
-    if(lightPos.size() > 0)
-    {
-      shader.setUniform1i("u_LightCount",lightPos.size());
-    }
-    shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
-    lightPos.clear();
+
   }//Main Loopun Sonu
 
   ImGui_ImplOpenGL3_Shutdown();
