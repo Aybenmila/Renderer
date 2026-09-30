@@ -54,7 +54,6 @@ layout(std430, binding = 0) buffer u_LightList
 
 void main()
 {
-    vec4 baseColor = vec4(1.0, 1.0, 1.0, 1.0);
     vec3 texColor;
     vec3 specularMap;
 
@@ -64,7 +63,7 @@ void main()
     }
     else
     {
-        specularMap = vec3(0.0, 0.0, 0.0);
+        specularMap = vec3(1.0, 1.0, 1.0);
     }
 
     if (u_Material.diffuse != 0uL)
@@ -75,8 +74,6 @@ void main()
     {
         texColor = vec3(1.0, 1.0, 1.0);
     }
-
-    baseColor = vec4(texColor, 1.0);
 
     vec3 totalAmbient  = vec3(0.0);
     vec3 totalDiffuse  = vec3(0.0);
@@ -89,38 +86,53 @@ void main()
     {
         for (int i = 0; i < u_LightCount; i++)
         {
-            int baseIndex = i * 12;
+            vec3 lightDir;
+            float distance = 0.0; // 1 yerine 0.0 ile ilklendirildi (yönsel ışık için zayıflama olmasın diye)
+            int baseIndex = i * 16;
 
-            vec3 lightPos      = vec3(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1],  u_LightRaw[baseIndex + 2]); 
-            vec3 lightAmbient  = vec3(u_LightRaw[baseIndex + 3], u_LightRaw[baseIndex + 4],  u_LightRaw[baseIndex + 5]);
-            vec3 lightDiffuse  = vec3(u_LightRaw[baseIndex + 6], u_LightRaw[baseIndex + 7],  u_LightRaw[baseIndex + 8]);
-            vec3 lightSpecular = vec3(u_LightRaw[baseIndex + 9], u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11]);
-
-            vec3 lightDir = normalize(lightPos - v_FragPos);
+            vec4 lightPosDic = vec4(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1], u_LightRaw[baseIndex + 2], u_LightRaw[baseIndex + 3]); 
+            vec3 lightAmbient   = vec3(u_LightRaw[baseIndex + 4], u_LightRaw[baseIndex + 5], u_LightRaw[baseIndex + 6]);
+            vec3 lightDiffuse   = vec3(u_LightRaw[baseIndex + 7], u_LightRaw[baseIndex + 8], u_LightRaw[baseIndex + 9]);
+            vec3 lightSpecular  = vec3(u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11], u_LightRaw[baseIndex + 12]);
+            float constant = u_LightRaw[baseIndex + 13];
+            float linear = u_LightRaw[baseIndex + 14];
+            float quadratic = u_LightRaw[baseIndex + 15];
             
-            // AMBIENT: u_LightColor eklendi
-            totalAmbient += u_LightColor.rgb * lightAmbient * texColor;
+            float attenuation = 1.0;
 
-            // DIFFUSE: u_LightColor eklendi
+            if(lightPosDic.w < 0.5) // Yönsel Işık (Directional Light)
+            {
+                lightDir = normalize(-lightPosDic.xyz);
+            }
+            else // Noktasal Işık (Point Light)
+            {
+                lightDir = normalize(lightPosDic.xyz - v_FragPos);
+                distance = length(lightPosDic.xyz - v_FragPos); // DÜZELTİLDİ: length yazımı
+                attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); // DÜZELTİLDİ: distane düzeltildi ve satır sonuna ; eklendi
+            }
+
+            // AMBIENT
+            totalAmbient += (u_LightColor * lightAmbient * texColor) * attenuation;
+
+            // DIFFUSE
             float diff = max(dot(norm, lightDir), 0.0);
-            totalDiffuse += diff * u_LightColor.rgb * lightDiffuse * texColor;
+            totalDiffuse += (diff * u_LightColor * lightDiffuse * texColor) * attenuation;
 
-            // SPECULAR: u_LightColor eklendi
+            // SPECULAR
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
                 float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
-                totalSpecular += spec * u_LightColor.rgb * lightSpecular * specularMap;
+                totalSpecular += (spec * u_LightColor * lightSpecular * specularMap) * attenuation;
             }
         }
     }
     else
     {
-
-        totalAmbient = u_LightColor.rgb * vec3(0.1);
+        // Işık yoksa en azından dokunun rengi (texColor) ortam ışığıyla çarpılarak gösterilir
+        totalAmbient = u_LightColor * vec3(0.1) * texColor;
     }
 
-
     vec3 finalColor = totalAmbient + totalDiffuse + totalSpecular;
-    color = vec4(finalColor, baseColor.a);
+    color = vec4(finalColor, 1.0);
 }

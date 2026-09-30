@@ -19,7 +19,7 @@
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
 static glm::vec3 translation(0,0,0);
-static glm::vec3 translation2(0,0,1200.f);
+static glm::vec3 translation2(0,0,100.f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
 constexpr int MAX_LIGHTS = 80;
@@ -30,7 +30,7 @@ float lastX = 450, lastY = 300;
 const static float sensitivity = 0.1f;
 bool firstMouse = true; 
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
-Light* lightPos = new Light(MAX_LIGHTS*12);
+Light* lightPos = new Light(MAX_LIGHTS*16);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -218,31 +218,31 @@ int main(void) {
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    shader.setUniform4f("u_LightPos",translation2.x,translation2.y,translation2.z,1.0);
     
     {
-    glm::vec3 position = translation2;
+    glm::vec4 direction = glm::vec4(translation2,1.0);
     glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
     glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
     shader.setMaterial(0,0,255.f);
-    model = glm::translate(glm::mat4(1.0f),position);
-    model = glm::rotate(model,glm::radians(angle),glm::vec3(0.0f,0.0f,1.0f));
+    model = glm::translate(glm::mat4(1.0f),translation2);
+    model = glm::rotate(model,glm::radians(angle),glm::vec3(0.2f,0.2f,1.0f));
     sendData(shader,proj,model,view);
     renderer.draw(va,ib,shader);
-    lightPos->lightList.insert(lightPos->lightList.end(), &position.x, &position.x + 3);
-    lightPos->lightList.insert(lightPos->lightList.end(), 3, ambientLevel);
-    lightPos->lightList.insert(lightPos->lightList.end(), &diffuseLevel.x, &diffuseLevel.x + 3);
-    lightPos->lightList.insert(lightPos->lightList.end(), &specularLevel.x, &specularLevel.x + 3);
-    
+    /*Position / Direction*/lightPos->lightList.insert(lightPos->lightList.end(), &direction.x, &direction.x + 4);
+    /*ambient Level*/lightPos->lightList.insert(lightPos->lightList.end(), 3, ambientLevel);
+    /*diffuse Level*/lightPos->lightList.insert(lightPos->lightList.end(), &diffuseLevel.x, &diffuseLevel.x + 3);
+    /*specular Level*/lightPos->lightList.insert(lightPos->lightList.end(), &specularLevel.x, &specularLevel.x + 3);
+    /*Constant*/  lightPos->lightList.insert(lightPos->lightList.end(), 1, 1.0f);
+    /*Linear*/    lightPos->lightList.insert(lightPos->lightList.end(), 1, 0.0014f);   
+    /*Quadratic*/ lightPos->lightList.insert(lightPos->lightList.end(), 1, 0.000007f);
     }
     //Light Rendering
     lightBuffer->Update(lightPos->lightList);
     if(lightPos->lightList.size() > 0)
     {
-      shader.setUniform1i("u_LightCount",lightPos->lightList.size());
+      shader.setUniform1i("u_LightCount",lightPos->lightList.size()/16);
     }
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
-    lightPos->lightList.clear();
 
     {
       shader.setMaterial(dirtTexture.handler,0,255);
@@ -297,16 +297,19 @@ int main(void) {
       camera.m_CameraPos += glm::normalize(glm::cross(cameraFront , camera.m_CameraUp));
     }}
 
+    lightPos->lightList.clear();
+
+
     glfwSwapBuffers(window);
 
     glfwPollEvents();
 
 
 
-    if(cameraPitch > 89.0f)
-      cameraPitch = 89.0f;
-    if(cameraPitch < -89.0f)
-      cameraPitch = -89.0f;
+    // if(cameraPitch > 89.0f)
+    //   cameraPitch = 89.0f;
+    // if(cameraPitch < -89.0f)
+    //   cameraPitch = -89.0f;
 
 
 
