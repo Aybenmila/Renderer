@@ -63,7 +63,7 @@ void main()
     }
     else
     {
-        specularMap = vec3(1.0, 1.0, 1.0);
+        specularMap = vec3(0.0, 0.0, 0.0);
     }
 
     if (u_Material.diffuse != 0uL)

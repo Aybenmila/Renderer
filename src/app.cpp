@@ -22,13 +22,16 @@ static glm::vec3 translation(0,0,0);
 static glm::vec3 translation2(0,0,100.f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
-constexpr int MAX_LIGHTS = 80;
-static unsigned int ssboIndex = 0;
+static int drawLight = 1;
+
 static float cameraYaw = -90.0f;
 static float cameraPitch = 0.0f;
 float lastX = 450, lastY = 300;
 const static float sensitivity = 0.1f;
 bool firstMouse = true; 
+
+constexpr int MAX_LIGHTS = 80;
+static unsigned int ssboIndex = 0;
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
 Light* lightPos = new Light(MAX_LIGHTS*16);
 
@@ -223,11 +226,13 @@ int main(void) {
     glm::vec4 direction = glm::vec4(translation2,1.0);
     glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
     glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
-    shader.setMaterial(0,0,255.f);
-    model = glm::translate(glm::mat4(1.0f),translation2);
-    model = glm::rotate(model,glm::radians(angle),glm::vec3(0.2f,0.2f,1.0f));
-    sendData(shader,proj,model,view);
-    renderer.draw(va,ib,shader);
+    if(drawLight){
+        shader.setMaterial(0,0,255.f);
+      model = glm::translate(glm::mat4(1.0f),translation2);
+      model = glm::rotate(model,glm::radians(angle),glm::vec3(0.2f,0.2f,1.0f));
+      sendData(shader,proj,model,view);
+      renderer.draw(va,ib,shader);
+    }
     /*Position / Direction*/lightPos->lightList.insert(lightPos->lightList.end(), &direction.x, &direction.x + 4);
     /*ambient Level*/lightPos->lightList.insert(lightPos->lightList.end(), 3, ambientLevel);
     /*diffuse Level*/lightPos->lightList.insert(lightPos->lightList.end(), &diffuseLevel.x, &diffuseLevel.x + 3);
@@ -258,10 +263,11 @@ int main(void) {
     }
     
     ImGui::Begin("Debug Menu");
-    ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((int)width / 2),(float)width);
-    ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((int)width / 2),(float)width);
+    ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((float)width / 2),(float)width);
+    ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((float)width / 2),(float)width);
     ImGui::Text("Light Level");ImGui::SameLine();ImGui::SliderFloat("##Light Level",&ambientLevel,0.0f,1.0f);
     ImGui::Text("Color");ImGui::SameLine();ImGui::ColorEdit3("##Color",(float*)&clearColor);
+    ImGui::Text("Draw Light");ImGui::SameLine();ImGui::SliderInt("##Draw Light",&drawLight,0,1);
 
     ImGui::End();
 
