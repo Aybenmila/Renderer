@@ -63,7 +63,7 @@ void main()
     }
     else
     {
-        specularMap = vec3(0.0, 0.0, 0.0);
+        specularMap = vec3(1.0, 1.0, 1.0);
     }
 
     if (u_Material.diffuse != 0uL)
@@ -90,24 +90,25 @@ void main()
             float distance = 0.0; // 1 yerine 0.0 ile ilklendirildi (yönsel ışık için zayıflama olmasın diye)
             int baseIndex = i * 16;
 
-            vec4 lightPosDic = vec4(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1], u_LightRaw[baseIndex + 2], u_LightRaw[baseIndex + 3]); 
-            vec3 lightAmbient   = vec3(u_LightRaw[baseIndex + 4], u_LightRaw[baseIndex + 5], u_LightRaw[baseIndex + 6]);
-            vec3 lightDiffuse   = vec3(u_LightRaw[baseIndex + 7], u_LightRaw[baseIndex + 8], u_LightRaw[baseIndex + 9]);
-            vec3 lightSpecular  = vec3(u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11], u_LightRaw[baseIndex + 12]);
-            float constant = u_LightRaw[baseIndex + 13];
-            float linear = u_LightRaw[baseIndex + 14];
-            float quadratic = u_LightRaw[baseIndex + 15];
-            
+            vec3 lightPosDic = vec3(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1], u_LightRaw[baseIndex + 2]); 
+            vec3 lightAmbient   = vec3(u_LightRaw[baseIndex + 3], u_LightRaw[baseIndex + 4], u_LightRaw[baseIndex + 5]);
+            vec3 lightDiffuse   = vec3(u_LightRaw[baseIndex + 6], u_LightRaw[baseIndex + 7], u_LightRaw[baseIndex + 8]);
+            vec3 lightSpecular  = vec3(u_LightRaw[baseIndex + 9], u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11]);
+            float constant = u_LightRaw[baseIndex + 12];
+            float linear = u_LightRaw[baseIndex + 13];
+            float quadratic = u_LightRaw[baseIndex + 14];
+            float lightType = u_LightRaw[baseIndex + 15];   
+
             float attenuation = 1.0;
 
-            if(lightPosDic.w < 0.5) // Yönsel Işık (Directional Light)
+            if(lightType <= 0.5) 
             {
                 lightDir = normalize(-lightPosDic.xyz);
             }
-            else // Noktasal Işık (Point Light)
+            else if(lightType >= 0.8 && lightType <= 1.5) 
             {
                 lightDir = normalize(lightPosDic.xyz - v_FragPos);
-                distance = length(lightPosDic.xyz - v_FragPos); // DÜZELTİLDİ: length yazımı
+                distance = length(lightPosDic.xyz - v_FragPos); 
                 attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); // DÜZELTİLDİ: distane düzeltildi ve satır sonuna ; eklendi
             }
 

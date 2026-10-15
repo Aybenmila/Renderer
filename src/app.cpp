@@ -5,16 +5,16 @@
 #include <imgui/imgui_impl_glfw.h>
 #include <imgui/imgui_impl_opengl3.h>
 
-#include "renderer.h"
-#include "vertexBuffer.h"
-#include "indexBuffer.h"
-#include "vertexArray.h"
-#include "vertexBufferLayout.h"
-#include "shader.h"
-#include "textures.h"
-#include "camera.h"
-#include "ssbo.h"
-#include "light.h"
+#include "Renderer/renderer.h"
+#include "Renderer/vertexBuffer.h"
+#include "Renderer/indexBuffer.h"
+#include "Renderer/vertexArray.h"
+#include "Renderer/vertexBufferLayout.h"
+#include "Renderer/shader.h"
+#include "Renderer/textures.h"
+#include "Renderer/camera.h"
+#include "Renderer/ssbo.h"
+#include "Renderer/light.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -22,7 +22,7 @@ static glm::vec3 translation(0,0,0);
 static glm::vec3 translation2(0,0,100.f);
 static float angle = 0.0f;
 static float ambientLevel = 0.0f;
-static int drawLight = 1;
+static int drawLight = 0;
 
 static float cameraYaw = -90.0f;
 static float cameraPitch = 0.0f;
@@ -33,7 +33,7 @@ bool firstMouse = true;
 constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
-Light* lightPos = new Light(MAX_LIGHTS*16);
+LightList* lightPos = new LightList(MAX_LIGHTS*16);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -223,23 +223,24 @@ int main(void) {
 
     
     {
-    glm::vec4 direction = glm::vec4(translation2,1.0);
+    glm::vec3 direction = glm::vec3(translation2);
     glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
     glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
     if(drawLight){
-        shader.setMaterial(0,0,255.f);
+      shader.setMaterial(0,0,255.f);
       model = glm::translate(glm::mat4(1.0f),translation2);
       model = glm::rotate(model,glm::radians(angle),glm::vec3(0.2f,0.2f,1.0f));
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
-    /*Position / Direction*/lightPos->lightList.insert(lightPos->lightList.end(), &direction.x, &direction.x + 4);
-    /*ambient Level*/lightPos->lightList.insert(lightPos->lightList.end(), 3, ambientLevel);
-    /*diffuse Level*/lightPos->lightList.insert(lightPos->lightList.end(), &diffuseLevel.x, &diffuseLevel.x + 3);
-    /*specular Level*/lightPos->lightList.insert(lightPos->lightList.end(), &specularLevel.x, &specularLevel.x + 3);
-    /*Constant*/  lightPos->lightList.insert(lightPos->lightList.end(), 1, 1.0f);
-    /*Linear*/    lightPos->lightList.insert(lightPos->lightList.end(), 1, 0.0014f);   
-    /*Quadratic*/ lightPos->lightList.insert(lightPos->lightList.end(), 1, 0.000007f);
+
+      float Constant  = 1.0f;
+      float Linear    = 0.014f;
+      float Quadratic = 0.0007f;
+      
+      Light light;
+      light.createLight(*lightPos,  direction, diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Directional);
+
     }
     //Light Rendering
     lightBuffer->Update(lightPos->lightList);

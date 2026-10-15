@@ -1,7 +1,7 @@
 #pragma once
 
 #include "renderer.h"
-#include "vendor/stb/stb_image.h"
+#include "../vendor/stb/stb_image.h"
 
 class Texture
 {
