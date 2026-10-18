@@ -119,7 +119,6 @@ void main()
                 float cutOff = u_LightRaw[baseIndex + 19];
                 float outerCutOff = u_LightRaw[baseIndex + 20];
                
-                attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
                 
                 if(lightType > 1.5)
                 {
@@ -131,13 +130,16 @@ void main()
                 if(lightType > 0.5 && lightType <= 1.5)
                 {
                     lightDir = normalize(lightPosDic.xyz - v_FragPos);
-                    distance = length(lightPosDic.xyz - v_FragPos); 
+                    distance = length(lightPosDic.xyz - v_FragPos);
+                    attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
                 }
 
                 if(theta > cutOff)
                 {
                     lightDir = normalize(lightPosDic.xyz - v_FragPos);
                     distance = length(lightPosDic.xyz - v_FragPos); 
+                    attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
+
                 }else
                 {
                     color = vec4(lightAmbient * texColor.xyz,1.0); 

@@ -5,6 +5,7 @@
 #include <imgui/imgui_impl_glfw.h>
 #include <imgui/imgui_impl_opengl3.h>
 
+
 #include "Renderer/renderer.h"
 #include "Renderer/vertexBuffer.h"
 #include "Renderer/indexBuffer.h"
@@ -16,6 +17,7 @@
 #include "Renderer/ssbo.h"
 #include "Renderer/light.h"
 #include "glm/trigonometric.hpp"
+#include "Renderer/Mesh.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -109,7 +111,7 @@ int main(void) {
   {
 
 
-  float vertices[] = {
+    std::vector<float> vertices = {
     -50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
     50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f,
     50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
@@ -150,7 +152,7 @@ int main(void) {
   };
   lightBuffer = new SSBO<float>(lightPos->lightList, ssboIndex);
 
-  unsigned int indices[] = {
+  std::vector<unsigned int> indices = {
       0, 1, 2,     3, 4, 5,
 
       6, 7, 8,     9, 10, 11,
@@ -167,16 +169,7 @@ int main(void) {
 
 
 
-  VertexArray va;
-  VertexBuffer vb(vertices,sizeof(vertices));
-  
-  VertexBufferLayout layout;
-  layout.push<float>(3);
-  layout.push<float>(3);
-  layout.push<float>(2);
-  va.addBuffer(vb,layout);
-  
-  IndexBuffer ib(indices,36);
+
 
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
@@ -207,7 +200,14 @@ int main(void) {
   ImGui::StyleColorsDark();
   ImGui_ImplGlfw_InitForOpenGL(window,true);
   ImGui_ImplOpenGL3_Init("#version 460");
-  
+   
+
+  MESH newMesh(vertices,indices,std::vector<std::string>{});
+
+  VertexArray va = newMesh.va;
+  VertexBuffer vb = newMesh.vb;
+  VertexBufferLayout layout = newMesh.layout;
+  IndexBuffer ib = newMesh.ib;
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -221,6 +221,19 @@ int main(void) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
+    
+    {
+    glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
+    glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
+
+
+      float Constant  = 1.0f;
+      float Linear    = 0.000001f;
+      float Quadratic = 0.000001;
+      
+      Light light;
+      light.createLight(*lightPos, glm::vec3(0.0f,150.0f,0.0f), diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot , glm::vec3(0.0f,-1.0f,0.0f), glm::cos(glm::radians(50.5f)),glm::cos(glm::radians(30.0f)));
+    } 
     
     {
     glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
