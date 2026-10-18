@@ -15,6 +15,7 @@
 #include "Renderer/camera.h"
 #include "Renderer/ssbo.h"
 #include "Renderer/light.h"
+#include "glm/trigonometric.hpp"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -33,7 +34,7 @@ bool firstMouse = true;
 constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
-LightList* lightPos = new LightList(MAX_LIGHTS*16);
+LightList* lightPos = new LightList(MAX_LIGHTS*21);
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -86,7 +87,7 @@ int main(void) {
 
 
   int width = 900 , height = 600;
-  window = glfwCreateWindow(width, height, "test", NULL, NULL);
+  window = glfwCreateWindow(width, height, "AS RENDERER", NULL, NULL);
   if (!window) {
     glfwTerminate();
     return -1;
@@ -220,33 +221,37 @@ int main(void) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
-
     
     {
-    glm::vec3 direction = glm::vec3(translation2);
     glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
     glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
-    if(drawLight){
-      shader.setMaterial(0,0,255.f);
-      model = glm::translate(glm::mat4(1.0f),translation2);
-      model = glm::rotate(model,glm::radians(angle),glm::vec3(0.2f,0.2f,1.0f));
-      sendData(shader,proj,model,view);
-      renderer.draw(va,ib,shader);
-    }
+
 
       float Constant  = 1.0f;
-      float Linear    = 0.014f;
-      float Quadratic = 0.0007f;
+      float Linear    = 0.000001f;
+      float Quadratic = 0.000001;
       
       Light light;
-      light.createLight(*lightPos,  direction, diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Directional);
+      light.createLight(*lightPos, camera.m_CameraPos, diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot ,cameraFront, glm::cos(glm::radians(12.5f)),glm::cos(glm::radians(10.5f)));
+    }
 
+    {
+    glm::vec3 diffuseLevel = glm::vec3(1.0,1.0,1.0);
+    glm::vec3 specularLevel = glm::vec3(0.5,0.5,0.5);
+
+
+      float Constant  = 1.0f;
+      float Linear    = 0.000001f;
+      float Quadratic = 0.000001;
+      
+      Light light;
+      light.createLight(*lightPos,  translation2 , diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Point);
     }
     //Light Rendering
     lightBuffer->Update(lightPos->lightList);
     if(lightPos->lightList.size() > 0)
     {
-      shader.setUniform1i("u_LightCount",lightPos->lightList.size()/16);
+      shader.setUniform1i("u_LightCount",lightPos->lightList.size()/21);
     }
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
 
@@ -256,13 +261,14 @@ int main(void) {
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
-    {
-      shader.setMaterial(brickTexture.handler,0,31);
-      model = glm::translate(glm::mat4(1.0f),glm::vec3(200.0f,0.0f,0.0f));
+    
+      {
+      shader.setMaterial(dirtTexture.handler,0,255);
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
       renderer.draw(va,ib,shader);
     }
-    
+   
     ImGui::Begin("Debug Menu");
     ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((float)width / 2),(float)width);
     ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((float)width / 2),(float)width);

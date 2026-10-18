@@ -24,6 +24,7 @@ void main()
 
 #shader fragment
 #version 460 core
+
 #extension GL_ARB_bindless_texture : require
 #extension GL_ARB_gpu_shader_int64 : require
 
@@ -63,7 +64,7 @@ void main()
     }
     else
     {
-        specularMap = vec3(1.0, 1.0, 1.0);
+        specularMap = vec3(0.0, 0.0, 0.0);
     }
 
     if (u_Material.diffuse != 0uL)
@@ -87,30 +88,63 @@ void main()
         for (int i = 0; i < u_LightCount; i++)
         {
             vec3 lightDir;
-            float distance = 0.0; // 1 yerine 0.0 ile ilklendirildi (yönsel ışık için zayıflama olmasın diye)
-            int baseIndex = i * 16;
+            float distance = 0.0;
+            int baseIndex = i * 21;
 
             vec3 lightPosDic = vec3(u_LightRaw[baseIndex],     u_LightRaw[baseIndex + 1], u_LightRaw[baseIndex + 2]); 
             vec3 lightAmbient   = vec3(u_LightRaw[baseIndex + 3], u_LightRaw[baseIndex + 4], u_LightRaw[baseIndex + 5]);
             vec3 lightDiffuse   = vec3(u_LightRaw[baseIndex + 6], u_LightRaw[baseIndex + 7], u_LightRaw[baseIndex + 8]);
             vec3 lightSpecular  = vec3(u_LightRaw[baseIndex + 9], u_LightRaw[baseIndex + 10], u_LightRaw[baseIndex + 11]);
-            float constant = u_LightRaw[baseIndex + 12];
-            float linear = u_LightRaw[baseIndex + 13];
-            float quadratic = u_LightRaw[baseIndex + 14];
-            float lightType = u_LightRaw[baseIndex + 15];   
 
-            float attenuation = 1.0;
+            float lightType = u_LightRaw[baseIndex + 12];   
+
+            float attenuation = 1;
+
+            float intensity = 1;
 
             if(lightType <= 0.5) 
             {
                 lightDir = normalize(-lightPosDic.xyz);
-            }
-            else if(lightType >= 0.8 && lightType <= 1.5) 
+            }else if(lightType > 0.5)
             {
-                lightDir = normalize(lightPosDic.xyz - v_FragPos);
-                distance = length(lightPosDic.xyz - v_FragPos); 
-                attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); // DÜZELTİLDİ: distane düzeltildi ve satır sonuna ; eklendi
-            }
+                float constant = u_LightRaw[baseIndex + 13];
+                float linear = u_LightRaw[baseIndex + 14];
+                float quadratic = u_LightRaw[baseIndex + 15];
+
+
+                vec3 spotDir = vec3(u_LightRaw[baseIndex + 16],u_LightRaw[baseIndex + 17],u_LightRaw[baseIndex + 18]);
+
+                float theta = dot(normalize(v_FragPos - lightPosDic.xyz), spotDir);
+                
+                float cutOff = u_LightRaw[baseIndex + 19];
+                float outerCutOff = u_LightRaw[baseIndex + 20];
+               
+                attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
+                
+                if(lightType > 1.5)
+                {
+                    float epsilon = cutOff - outerCutOff;
+                    intensity = clamp((theta - outerCutOff) / epsilon, 0.0, 1.0);
+
+                }
+
+                if(lightType > 0.5 && lightType <= 1.5)
+                {
+                    lightDir = normalize(lightPosDic.xyz - v_FragPos);
+                    distance = length(lightPosDic.xyz - v_FragPos); 
+                }
+
+                if(theta > cutOff)
+                {
+                    lightDir = normalize(lightPosDic.xyz - v_FragPos);
+                    distance = length(lightPosDic.xyz - v_FragPos); 
+                }else
+                {
+                    color = vec4(lightAmbient * texColor.xyz,1.0); 
+                }
+                
+                }
+
 
             // AMBIENT
             totalAmbient += (u_LightColor * lightAmbient * texColor) * attenuation;
