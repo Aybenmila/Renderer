@@ -30,6 +30,7 @@ class Shader
     void setUniform3f(const std::string &name, float v0 , float v1 , float v3);
     void setUniform4f(const std::string &name, float v0 , float v1 , float v3 , float v4);
     void setUniformMat4f(const std::string &name,const glm::mat4 &matrix);
+    void setUniform64(const::std::string &name , const uint64_t& handler);
     void setMaterial(const uint64_t& diffuse , const uint64_t& specular, const float& shininess);
     unsigned int GetRendererID();
 

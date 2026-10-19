@@ -30,11 +30,7 @@ void main()
 
 layout(bindless_sampler) uniform;
 
-struct Material {
-    uint64_t diffuse; 
-    uint64_t specular;
-    float shininess;
-};
+
 
 layout(location = 0) out vec4 color;
 
@@ -45,7 +41,16 @@ in vec3 v_FragPos;
 uniform int u_LightCount;
 uniform vec3 u_LightColor = vec3(1.0, 1.0, 1.0); 
 uniform vec3 u_ViewPos;
-uniform Material u_Material;
+
+struct Material {
+    vec4 Kd;
+    vec4 Ks;
+    float Ns;
+    float padding;
+    uint64_t map_Kd;
+    uint64_t map_Ks;
+    uint64_t map_Nr;
+};
 
 // SSBO Tanımlaması (Binding 0)
 layout(std430, binding = 0) buffer u_LightList
@@ -53,28 +58,20 @@ layout(std430, binding = 0) buffer u_LightList
     float u_LightRaw[];
 };
 
+layout(std430, binding=1) buffer MaterialBuffer 
+{
+    Material u_Material;
+};
+
 void main()
 {
     vec3 texColor;
     vec3 specularMap;
 
-    if (u_Material.specular != 0uL)
-    {
-        specularMap = texture(sampler2D(u_Material.specular), v_TexCoords).rgb;
-    }
-    else
-    {
-        specularMap = vec3(0.0, 0.0, 0.0);
-    }
 
-    if (u_Material.diffuse != 0uL)
-    {
-        texColor = texture(sampler2D(u_Material.diffuse), v_TexCoords).rgb;
-    }
-    else
-    {
-        texColor = vec3(1.0, 1.0, 1.0);
-    }
+    texColor = texture(sampler2D(u_Material.map_Kd), v_TexCoords).rgb * u_Material.Kd.rgb;
+    
+    specularMap = texture(sampler2D(u_Material.map_Ks), v_TexCoords).rgb * u_Material.Ks.rgb;
 
     vec3 totalAmbient  = vec3(0.0);
     vec3 totalDiffuse  = vec3(0.0);
@@ -154,7 +151,7 @@ void main()
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
-                float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
+                float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.Ns);
                 totalSpecular += (spec * u_LightColor * lightSpecular * specularMap* attenuation * intensity) ;
             }
         }

@@ -1,22 +1,25 @@
 #pragma once 
 
 #include <string>
+#include <vector>
 
 #include <glm/glm.hpp>
 
-struct mat
+struct Material 
 {
-    std::string name;
-    glm::vec3 Kd;
-    glm::vec3 Ks;
+    glm::vec4 Kd;
+    glm::vec4 Ks;
     float Ns;
+    float padding = 0;
     uint64_t map_Kd;
     uint64_t map_Ks;
     uint64_t map_Nr;
 };
 
-class Material
-{
-    Material();
-    ~Material();
+struct MaterialList
+{   
+    std::vector<Material> materialList; 
+
 };
+
+

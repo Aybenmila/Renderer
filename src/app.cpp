@@ -14,6 +14,7 @@
 #include "Renderer/light.h"
 #include "glm/trigonometric.hpp"
 #include "Renderer/Mesh.h"
+#include "Renderer/Material.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -33,6 +34,7 @@ constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
 LightList* lightPos = new LightList(MAX_LIGHTS*21);
+MaterialList* matList = new MaterialList;
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -43,6 +45,7 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
 }
 
 SSBO<float>* lightBuffer = nullptr; 
+SSBO<Material>* MaterialBuffer = nullptr;
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
@@ -146,8 +149,11 @@ int main(void) {
     -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
 
   };
-  lightBuffer = new SSBO<float>(lightPos->lightList, ssboIndex);
 
+  lightBuffer = new SSBO<float>(lightPos->lightList,1680 ,ssboIndex);
+
+  MaterialBuffer = new SSBO<Material>(matList->materialList,100, ssboIndex);
+  
   std::vector<unsigned int> indices = {
       0, 1, 2,     3, 4, 5,
 
@@ -182,7 +188,7 @@ int main(void) {
   Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
   Texture specularTest("../res/textures/specularTest.png",GL_CLAMP_TO_EDGE);
   Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
-  
+  Texture pureWhite("../res/textures/pureWhite.png",GL_CLAMP_TO_EDGE);
   
   GlCall(glEnable(GL_BLEND));
   glEnable(GL_DEPTH_TEST);
@@ -200,7 +206,7 @@ int main(void) {
 
   Mesh newMesh(vertices,indices,std::vector<std::string>{});
 
-
+  shader.setUniform64("u_PureWhite",pureWhite.handler);
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -262,14 +268,36 @@ int main(void) {
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
 
     {
-      shader.setMaterial(dirtTexture.handler,0,255);
+      Material myMaterial = {
+        glm::vec4(0.1f, 0.5f, 0.8f,1.0f),
+        glm::vec4(1.0f, 1.0f, 1.0f,1.0f),
+        32.0f,
+        0.0,
+        pureWhite.handler,
+        pureWhite.handler,
+        pureWhite.handler
+      };
+      matList->materialList.push_back(myMaterial);
+      MaterialBuffer->Update(matList->materialList);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       newMesh.draw(shader, renderer); 
       }
     
       {
-      shader.setMaterial(dirtTexture.handler,0,255);
+       Material myMaterial = {
+        glm::vec4(0.1f, 0.5f, 0.8f,1.0f),
+        glm::vec4(1.0f, 1.0f, 1.0f,1.0f),
+        32.0f,
+        0.0,
+        pureWhite.handler,
+        pureWhite.handler,
+        pureWhite.handler
+
+
+      };
+      matList->materialList.push_back(myMaterial); 
+      MaterialBuffer->Update(matList->materialList);
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
       newMesh.draw(shader, renderer); 
@@ -317,7 +345,7 @@ int main(void) {
     }}
 
     lightPos->lightList.clear();
-
+    matList->materialList.clear();
 
     glfwSwapBuffers(window);
 

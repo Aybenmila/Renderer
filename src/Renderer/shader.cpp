@@ -147,6 +147,12 @@ unsigned int Shader::GetRendererID()
   return m_RendererId;
 }
 
+void Shader::setUniform64(const::std::string &name , const uint64_t& handler)
+{
+  GlCall(glUniformHandleui64ARB(getUniformLocation(name),handler));
+}
+
+
 void Shader::setMaterial(const uint64_t& diffuse , const uint64_t& specular, const float& shininess)
 { 
   GlCall(glUniformHandleui64ARB(glGetUniformLocation(m_RendererId,"u_Material.diffuse"), diffuse));
