@@ -98,9 +98,9 @@ void main()
 
             float lightType = u_LightRaw[baseIndex + 12];   
 
-            float attenuation = 1;
+            float attenuation = 1.0;
 
-            float intensity = 1;
+            float intensity = 1.0;
 
             if(lightType <= 0.5) 
             {
@@ -113,8 +113,10 @@ void main()
 
 
                 vec3 spotDir = vec3(u_LightRaw[baseIndex + 16],u_LightRaw[baseIndex + 17],u_LightRaw[baseIndex + 18]);
+                vec3 lightToFrag = normalize(vec3(v_FragPos - lightPosDic.xyz));
 
-                float theta = dot(normalize(v_FragPos - lightPosDic.xyz), spotDir);
+
+                float theta = dot(lightToFrag, spotDir);
                 
                 float cutOff = u_LightRaw[baseIndex + 19];
                 float outerCutOff = u_LightRaw[baseIndex + 20];
@@ -139,28 +141,21 @@ void main()
                     lightDir = normalize(lightPosDic.xyz - v_FragPos);
                     distance = length(lightPosDic.xyz - v_FragPos); 
                     attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
-
-                }else
-                {
-                    color = vec4(lightAmbient * texColor.xyz,1.0); 
                 }
                 
                 }
 
 
-            // AMBIENT
             totalAmbient += (u_LightColor * lightAmbient * texColor) * attenuation;
 
-            // DIFFUSE
             float diff = max(dot(norm, lightDir), 0.0);
-            totalDiffuse += (diff * u_LightColor * lightDiffuse * texColor) * attenuation;
+            totalDiffuse += (diff * u_LightColor * lightDiffuse * texColor* attenuation * intensity);
 
-            // SPECULAR
             if (diff > 0.0) 
             {
                 vec3 reflectDir = reflect(-lightDir, norm);
                 float spec = pow(max(dot(viewDir, reflectDir), 0.0), u_Material.shininess);
-                totalSpecular += (spec * u_LightColor * lightSpecular * specularMap) * attenuation;
+                totalSpecular += (spec * u_LightColor * lightSpecular * specularMap* attenuation * intensity) ;
             }
         }
     }

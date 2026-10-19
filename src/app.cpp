@@ -7,10 +7,6 @@
 
 
 #include "Renderer/renderer.h"
-#include "Renderer/vertexBuffer.h"
-#include "Renderer/indexBuffer.h"
-#include "Renderer/vertexArray.h"
-#include "Renderer/vertexBufferLayout.h"
 #include "Renderer/shader.h"
 #include "Renderer/textures.h"
 #include "Renderer/camera.h"
@@ -202,12 +198,9 @@ int main(void) {
   ImGui_ImplOpenGL3_Init("#version 460");
    
 
-  MESH newMesh(vertices,indices,std::vector<std::string>{});
+  Mesh newMesh(vertices,indices,std::vector<std::string>{});
 
-  VertexArray va = newMesh.va;
-  VertexBuffer vb = newMesh.vb;
-  VertexBufferLayout layout = newMesh.layout;
-  IndexBuffer ib = newMesh.ib;
+
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -232,7 +225,7 @@ int main(void) {
       float Quadratic = 0.000001;
       
       Light light;
-      light.createLight(*lightPos, glm::vec3(0.0f,150.0f,0.0f), diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot , glm::vec3(0.0f,-1.0f,0.0f), glm::cos(glm::radians(50.5f)),glm::cos(glm::radians(30.0f)));
+      light.createLight(*lightPos, glm::vec3(0.0f,150.0f,0.0f), diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot , glm::vec3(0.0f,-1.0f,0.0f),glm::cos(glm::radians(30.0f)), glm::cos(glm::radians(50.5f)));
     } 
     
     {
@@ -245,7 +238,7 @@ int main(void) {
       float Quadratic = 0.000001;
       
       Light light;
-      light.createLight(*lightPos, camera.m_CameraPos, diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot ,cameraFront, glm::cos(glm::radians(12.5f)),glm::cos(glm::radians(10.5f)));
+      light.createLight(*lightPos, camera.m_CameraPos, diffuseLevel, specularLevel, ambientLevel , Constant, Linear, Quadratic, LightType::Spot ,cameraFront,glm::cos(glm::radians(5.5f)), glm::cos(glm::radians(12.5f)));
     }
 
     {
@@ -272,14 +265,14 @@ int main(void) {
       shader.setMaterial(dirtTexture.handler,0,255);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
-      renderer.draw(va,ib,shader);
-    }
+      newMesh.draw(shader, renderer); 
+      }
     
       {
       shader.setMaterial(dirtTexture.handler,0,255);
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
-      renderer.draw(va,ib,shader);
+      newMesh.draw(shader, renderer); 
     }
    
     ImGui::Begin("Debug Menu");

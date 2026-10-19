@@ -6,8 +6,10 @@
 #include "vertexBuffer.h"
 #include "vertexBufferLayout.h"
 #include "indexBuffer.h"
+#include "renderer.h"
 
-class MESH 
+
+class Mesh 
 {
 public:
 
@@ -20,7 +22,7 @@ public:
     VertexBuffer vb;
     IndexBuffer ib;    
 
-    MESH(std::vector<float> &vertex, std::vector<unsigned int> indices,std::vector<std::string> textures)
+    Mesh(std::vector<float> &vertex, std::vector<unsigned int> indices,std::vector<std::string> textures)
     :vertex(vertex),indices(indices),textures(textures),vb(vertex,vertex.size()*sizeof(float)),ib(indices,static_cast<unsigned int>(indices.size()))
     {
         layout.push<float>(3);
@@ -28,7 +30,15 @@ public:
         layout.push<float>(2);
         va.addBuffer(vb, layout);
     }
-    ~MESH(){}
+
+    ~Mesh(){}
+    
+    void draw(const Shader& shader , const Renderer& mainRenderer)
+    {
+       mainRenderer.draw(va, ib, shader); 
+
+
+    }
 
     
 };
