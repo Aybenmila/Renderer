@@ -22,4 +22,7 @@ struct MaterialList
 
 };
 
+class MaterialClass
+{
 
+};

@@ -17,13 +17,12 @@ public:
     VertexBufferLayout layout;
     std::vector<float> vertex;
     std::vector<unsigned int> indices;
-    std::vector<std::string> textures;
 
     VertexBuffer vb;
     IndexBuffer ib;    
 
-    Mesh(std::vector<float> &vertex, std::vector<unsigned int> indices,std::vector<std::string> textures)
-    :vertex(vertex),indices(indices),textures(textures),vb(vertex,vertex.size()*sizeof(float)),ib(indices,static_cast<unsigned int>(indices.size()))
+    Mesh(const std::vector<float> &vertex,const std::vector<unsigned int> &indices)
+    :vertex(vertex),indices(indices),vb(vertex,vertex.size()*sizeof(float)),ib(indices,static_cast<unsigned int>(indices.size()))
     {
         layout.push<float>(3);
         layout.push<float>(3);

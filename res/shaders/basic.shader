@@ -30,17 +30,7 @@ void main()
 
 layout(bindless_sampler) uniform;
 
-
-
 layout(location = 0) out vec4 color;
-
-in vec2 v_TexCoords;
-in vec3 v_Normal;
-in vec3 v_FragPos;
-
-uniform int u_LightCount;
-uniform vec3 u_LightColor = vec3(1.0, 1.0, 1.0); 
-uniform vec3 u_ViewPos;
 
 struct Material {
     vec4 Kd;
@@ -52,17 +42,22 @@ struct Material {
     uint64_t map_Nr;
 };
 
+
+in vec2 v_TexCoords;
+in vec3 v_Normal;
+in vec3 v_FragPos;
+
+uniform int u_LightCount;
+uniform vec3 u_LightColor = vec3(1.0, 1.0, 1.0); 
+uniform vec3 u_ViewPos;
+uniform Material u_Material;
+
+
 // SSBO Tanımlaması (Binding 0)
 layout(std430, binding = 0) buffer u_LightList
 {
     float u_LightRaw[];
 };
-
-layout(std430, binding=1) buffer MaterialBuffer 
-{
-    Material u_Material;
-};
-
 void main()
 {
     vec3 texColor;
@@ -133,7 +128,7 @@ void main()
                     attenuation = 1.0 / (constant + linear * distance + quadratic * (distance * distance)); 
                 }
 
-                if(theta > cutOff)
+                if(theta > outerCutOff)
                 {
                     lightDir = normalize(lightPosDic.xyz - v_FragPos);
                     distance = length(lightPosDic.xyz - v_FragPos); 

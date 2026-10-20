@@ -34,7 +34,6 @@ constexpr int MAX_LIGHTS = 80;
 static unsigned int ssboIndex = 0;
 static glm::vec3 cameraFront = glm::vec3(0.0f,0.0f,-1.0f);
 LightList* lightPos = new LightList(MAX_LIGHTS*21);
-MaterialList* matList = new MaterialList;
 
 //!Send MVP TO SHADER
 void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  view)
@@ -45,7 +44,6 @@ void sendData(Shader& shader, glm::mat4 proj , glm::mat4  model , glm::mat4  vie
 }
 
 SSBO<float>* lightBuffer = nullptr; 
-SSBO<Material>* MaterialBuffer = nullptr;
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
@@ -151,8 +149,6 @@ int main(void) {
   };
 
   lightBuffer = new SSBO<float>(lightPos->lightList,1680 ,ssboIndex);
-
-  MaterialBuffer = new SSBO<Material>(matList->materialList,100, ssboIndex);
   
   std::vector<unsigned int> indices = {
       0, 1, 2,     3, 4, 5,
@@ -204,7 +200,7 @@ int main(void) {
   ImGui_ImplOpenGL3_Init("#version 460");
    
 
-  Mesh newMesh(vertices,indices,std::vector<std::string>{});
+  Mesh newMesh(vertices,indices);
 
   shader.setUniform64("u_PureWhite",pureWhite.handler);
 
@@ -268,36 +264,34 @@ int main(void) {
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
 
     {
-      Material myMaterial = {
-        glm::vec4(0.1f, 0.5f, 0.8f,1.0f),
-        glm::vec4(1.0f, 1.0f, 1.0f,1.0f),
-        32.0f,
-        0.0,
-        pureWhite.handler,
-        pureWhite.handler,
-        pureWhite.handler
+      Material goldMaterial = {
+          glm::vec4(0.75164f, 0.60648f, 0.22648f, 1.0f), 
+          glm::vec4(1.0,1.0,1.0, 1.0f), 
+          51.2f,                                         
+          0.0f,                                          
+          pureWhite.handler,                             
+          pureWhite.handler,                             
+          pureWhite.handler                              
       };
-      matList->materialList.push_back(myMaterial);
-      MaterialBuffer->Update(matList->materialList);
+
+      shader.setMaterial(goldMaterial);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       newMesh.draw(shader, renderer); 
       }
     
       {
-       Material myMaterial = {
-        glm::vec4(0.1f, 0.5f, 0.8f,1.0f),
-        glm::vec4(1.0f, 1.0f, 1.0f,1.0f),
-        32.0f,
-        0.0,
-        pureWhite.handler,
-        pureWhite.handler,
-        pureWhite.handler
-
-
+      Material goldMaterial = {
+          glm::vec4(0.75164f, 0.60648f, 0.22648f, 1.0f), 
+          glm::vec4(1.0,1.0,1.0, 1.0f), 
+          51.2f,                                         
+          0.0f,                                          
+          dirtTexture.handler,                             
+          dirtTexture.handler,                             
+          dirtTexture.handler                              
       };
-      matList->materialList.push_back(myMaterial); 
-      MaterialBuffer->Update(matList->materialList);
+        
+      shader.setMaterial(goldMaterial);
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
       newMesh.draw(shader, renderer); 
@@ -345,7 +339,6 @@ int main(void) {
     }}
 
     lightPos->lightList.clear();
-    matList->materialList.clear();
 
     glfwSwapBuffers(window);
 

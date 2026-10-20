@@ -153,9 +153,22 @@ void Shader::setUniform64(const::std::string &name , const uint64_t& handler)
 }
 
 
-void Shader::setMaterial(const uint64_t& diffuse , const uint64_t& specular, const float& shininess)
-{ 
-  GlCall(glUniformHandleui64ARB(glGetUniformLocation(m_RendererId,"u_Material.diffuse"), diffuse));
-  GlCall(glUniformHandleui64ARB(glGetUniformLocation(m_RendererId,"u_Material.specular"), specular));
-  setUniform1f("u_Material.shininess", shininess);
+void Shader::setMaterial(const Material &material) {
+    // Tüm değişkenlerin konumlarını (location) alıyoruz
+    GLint kdLoc      = glGetUniformLocation(m_RendererId, "u_Material.Kd");
+    GLint ksLoc      = glGetUniformLocation(m_RendererId, "u_Material.Ks");
+    GLint nsLoc      = glGetUniformLocation(m_RendererId, "u_Material.Ns");
+    GLint paddingLoc = glGetUniformLocation(m_RendererId, "u_Material.padding");
+    GLint mapKdLoc   = glGetUniformLocation(m_RendererId, "u_Material.map_Kd");
+    GLint mapKsLoc   = glGetUniformLocation(m_RendererId, "u_Material.map_Ks");
+    GLint mapNrLoc   = glGetUniformLocation(m_RendererId, "u_Material.map_Nr");
+
+    // Hepsini sırasıyla gönderiyoruz
+    GlCall(glUniform4fv(kdLoc, 1, &material.Kd[0]));
+    GlCall(glUniform4fv(ksLoc, 1, &material.Ks[0]));
+    GlCall(glUniform1f(nsLoc, material.Ns));
+    GlCall(glUniform1f(paddingLoc, material.padding));
+    GlCall(glUniformHandleui64ARB(mapKdLoc, material.map_Kd));
+    GlCall(glUniformHandleui64ARB(mapKsLoc, material.map_Ks));
+    GlCall(glUniformHandleui64ARB(mapNrLoc, material.map_Nr));
 }
