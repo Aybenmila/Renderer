@@ -33,8 +33,8 @@ layout(bindless_sampler) uniform;
 layout(location = 0) out vec4 color;
 
 struct Material {
-    vec4 Kd;
-    vec4 Ks;
+    vec3 Kd;
+    vec3 Ks;
     float Ns;
     float padding;
     uint64_t map_Kd;

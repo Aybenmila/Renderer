@@ -7,8 +7,9 @@
 
 struct Material 
 {
-    glm::vec4 Kd;
-    glm::vec4 Ks;
+    std::string name;
+    glm::vec3 Kd;
+    glm::vec3 Ks;
     float Ns;
     float padding = 0;
     uint64_t map_Kd;

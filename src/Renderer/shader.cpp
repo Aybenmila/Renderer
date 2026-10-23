@@ -164,8 +164,8 @@ void Shader::setMaterial(const Material &material) {
     GLint mapNrLoc   = glGetUniformLocation(m_RendererId, "u_Material.map_Nr");
 
     // Hepsini sırasıyla gönderiyoruz
-    GlCall(glUniform4fv(kdLoc, 1, &material.Kd[0]));
-    GlCall(glUniform4fv(ksLoc, 1, &material.Ks[0]));
+    GlCall(glUniform3fv(kdLoc, 1, &material.Kd[0]));
+    GlCall(glUniform3fv(ksLoc, 1, &material.Ks[0]));
     GlCall(glUniform1f(nsLoc, material.Ns));
     GlCall(glUniform1f(paddingLoc, material.padding));
     GlCall(glUniformHandleui64ARB(mapKdLoc, material.map_Kd));

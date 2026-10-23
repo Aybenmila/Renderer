@@ -13,8 +13,8 @@
 #include "Renderer/ssbo.h"
 #include "Renderer/light.h"
 #include "glm/trigonometric.hpp"
-#include "Renderer/Mesh.h"
 #include "Renderer/Material.h"
+#include "Renderer/Model.h"
 
 static int counter= 0;
 static ImVec4 clearColor = ImVec4(1.0f,1.0f,1.0f,1.0f);
@@ -166,8 +166,7 @@ int main(void) {
 
 
 
-
-
+  
 
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
@@ -200,10 +199,29 @@ int main(void) {
   ImGui_ImplOpenGL3_Init("#version 460");
    
 
-  Mesh newMesh(vertices,indices);
+  
+  
+  Material goldMaterial = {
+          "gold",
+          glm::vec3(0.75164f, 0.60648f, 0.22648f), 
+          glm::vec3(1.0,1.0,1.0), 
+          255.2f,                                         
+          0.0f,                                          
+          pureWhite.handler,                             
+          pureWhite.handler,                             
+          pureWhite.handler};
+  std::vector<Mesh> meshes;
+  meshes.emplace_back(vertices,indices,shader , renderer);
+  meshes.back().useMaterial = "gold";
+  std::unordered_map<std::string,Material> materialList;
+  materialList[goldMaterial.name] = goldMaterial;
+
+  Model newMesh(meshes,materialList);
 
   shader.setUniform64("u_PureWhite",pureWhite.handler);
 
+  Loader newLoader("../res/meshs/terminal.obj","../res/materials/terminal.mtl",shader,renderer);
+  
   while (!glfwWindowShouldClose(window)) {
     
     /* Render here */
@@ -264,37 +282,15 @@ int main(void) {
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
 
     {
-      Material goldMaterial = {
-          glm::vec4(0.75164f, 0.60648f, 0.22648f, 1.0f), 
-          glm::vec4(1.0,1.0,1.0, 1.0f), 
-          51.2f,                                         
-          0.0f,                                          
-          pureWhite.handler,                             
-          pureWhite.handler,                             
-          pureWhite.handler                              
-      };
-
-      shader.setMaterial(goldMaterial);
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
-      newMesh.draw(shader, renderer); 
+      newMesh.draw(); 
       }
     
       {
-      Material goldMaterial = {
-          glm::vec4(0.75164f, 0.60648f, 0.22648f, 1.0f), 
-          glm::vec4(1.0,1.0,1.0, 1.0f), 
-          51.2f,                                         
-          0.0f,                                          
-          dirtTexture.handler,                             
-          dirtTexture.handler,                             
-          dirtTexture.handler                              
-      };
-        
-      shader.setMaterial(goldMaterial);
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
-      newMesh.draw(shader, renderer); 
+      newMesh.draw(); 
     }
    
     ImGui::Begin("Debug Menu");
