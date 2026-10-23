@@ -7,14 +7,13 @@
 
 struct Material 
 {
-    std::string name;
-    glm::vec3 Kd;
-    glm::vec3 Ks;
-    float Ns;
-    float padding = 0;
-    uint64_t map_Kd;
-    uint64_t map_Ks;
-    uint64_t map_Nr;
+    std::string name = "";
+    glm::vec3 Kd = glm::vec3(1.0,1.0,1.0);
+    glm::vec3 Ks = glm::vec3(1.0,1.0,1.0);
+    float Ns = 255;
+    uint64_t map_Kd ;
+    uint64_t map_Ks ;
+    uint64_t map_Nr ;
 };
 
 struct MaterialList

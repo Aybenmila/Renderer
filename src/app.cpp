@@ -206,7 +206,6 @@ int main(void) {
           glm::vec3(0.75164f, 0.60648f, 0.22648f), 
           glm::vec3(1.0,1.0,1.0), 
           255.2f,                                         
-          0.0f,                                          
           pureWhite.handler,                             
           pureWhite.handler,                             
           pureWhite.handler};
@@ -221,7 +220,9 @@ int main(void) {
   shader.setUniform64("u_PureWhite",pureWhite.handler);
 
   Loader newLoader("../res/meshs/terminal.obj","../res/materials/terminal.mtl",shader,renderer);
-  
+ 
+  std::cout << "materyaller" << newLoader.materialList.size() << "\n";
+
   while (!glfwWindowShouldClose(window)) {
     
     /* Render here */

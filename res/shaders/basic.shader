@@ -36,7 +36,6 @@ struct Material {
     vec3 Kd;
     vec3 Ks;
     float Ns;
-    float padding;
     uint64_t map_Kd;
     uint64_t map_Ks;
     uint64_t map_Nr;

@@ -12,10 +12,12 @@
 #include "shader.h"
 #include "renderer.h"
 
-Texture compileTexture(const std::string &texturePath)
+Texture* compileTexture(const std::string &texturePath)
 {
-    return Texture(texturePath,GL_CLAMP_TO_EDGE);
+    return new Texture(texturePath,GL_CLAMP_TO_EDGE);
 }
+
+
 
 class Loader
 {
@@ -28,7 +30,7 @@ private:
 public:
     std::vector<Mesh*> vertexList;
     std::unordered_map<std::string,Material*> materialList;
-    std::vector<Texture*> textureList;
+    std::unordered_map<std::string,Texture*> textureList;
     Loader(const std::string &meshPath , const std::string &materialPath , const Shader &shader, const Renderer &renderer):m_MeshPath(meshPath)
     {
         bool first = true;
@@ -38,11 +40,6 @@ public:
         std::vector<float> texCoords;
         std::vector<unsigned int> indices;
         std::string useMaterial;
-
-
-        glm::vec3 diffuse = glm::vec3(1.0,1.0,1.0);
-        glm::vec3 diffuse = glm::vec3(1.0,1.0,1.0);
-        float ns = 255;
 
         m_MeshFile.open(m_MeshPath);
         while(std::getline(m_MeshFile,line))
@@ -121,16 +118,41 @@ public:
             }
         }
         m_MaterialPath = "../../res/materials/" +m_MaterialPath;
-        std::cout << "Burada path" << m_MaterialPath << "\n";
         m_MaterialFile.open(materialPath);
         std::getline(m_MaterialFile,line);
-        std::cout << line.rfind("/") << "\n"; 
+       
+        std::string materialName;
+        
+        Material* material = nullptr;
+        
         while(std::getline(m_MaterialFile,line))
         {
+            if(line.rfind("newmtl ") != std::string::npos)
+            {
+                material = {};
+                std::cout << materialName << " " << materialName.size() << "\n";
+                if(materialName.size() > 0)
+                {   
+                    materialList[materialName] = material; 
+                }
+                material = new Material();
+                size_t spot = line.rfind("newmtl ");
+                materialName = line.substr(spot + 7);
+            } 
+            if(line.rfind("map")!= std::string::npos)
+            {
+                size_t spot = line.rfind("/");
+                Texture* texture  = compileTexture("../res/textures/"+line.substr(spot+1));
+                textureList[line.substr(spot+1)] = texture; 
+            }
+            //if()
+            {
 
-
+            } 
 
         }
+        materialList[materialName] = material; 
+        std::cout << materialList.at(("Material.004"))->name << "\n"; 
     }
     ~Loader(){}
 
