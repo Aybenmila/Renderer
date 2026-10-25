@@ -33,33 +33,22 @@ public:
         std::vector<float> normals;
         std::vector<float> texCoords;
         std::vector<unsigned int> indices;
+        std::unordered_map<std::string, unsigned int> uniqueVertices;
         std::string useMaterial = "default";
 
-        // Mesh paketleme ve oluşturma fonksiyonu (Kod tekrarını önlemek için)
+        // Mesh'i kaydedip sonraki obje için temizleyen fonksiyon
         auto pushCurrentMesh = [&]() {
-            if (vertex.empty() || indices.empty()) return;
-
-            for (size_t i = 0; i < vertex.size() / 3; i++)
-            {
-                float vx = vertex[i * 3];
-                float vy = vertex[i * 3 + 1];
-                float vz = vertex[i * 3 + 2];
-
-                float nx = (i * 3 + 2 < normals.size()) ? normals[i * 3]     : 0.0f;
-                float ny = (i * 3 + 2 < normals.size()) ? normals[i * 3 + 1] : 1.0f;
-                float nz = (i * 3 + 2 < normals.size()) ? normals[i * 3 + 2] : 0.0f;
-
-                float tu = (i * 2 + 1 < texCoords.size()) ? texCoords[i * 2]     : 0.0f;
-                float tv = (i * 2 + 1 < texCoords.size()) ? texCoords[i * 2 + 1] : 0.0f;
-
-                packed.insert(packed.end(), { vx, vy, vz, nx, ny, nz, tu, tv });
-            }
+            if (indices.empty()) return;
 
             vertexList.push_back(new Mesh(packed, indices, shader, renderer));
             vertexList.back()->useMaterial = useMaterial;
+
             packed.clear();
+            indices.clear();
+            uniqueVertices.clear();
         };
 
+        // ----------------- OBJ DOSYASI OKUMA -----------------
         m_MeshFile.open(m_MeshPath);
         while (std::getline(m_MeshFile, line))
         {
@@ -99,9 +88,43 @@ public:
 
                 while (ss >> token)
                 {
-                    faceIndices.push_back(std::stoul(token) - 1);
+                    // Aynı vertex/uv/normal kombinasyonu daha önce eklendiyse tekrar ekleme (Index re-use)
+                    if (uniqueVertices.find(token) != uniqueVertices.end())
+                    {
+                        faceIndices.push_back(uniqueVertices[token]);
+                    }
+                    else
+                    {
+                        unsigned int v_idx = 0, vt_idx = 0, vn_idx = 0;
+                        int matches = sscanf(token.c_str(), "%u/%u/%u", &v_idx, &vt_idx, &vn_idx);
+
+                        if (matches >= 1) v_idx--;
+                        if (matches >= 2) vt_idx--;
+                        if (matches >= 3) vn_idx--;
+
+                        // Pozisyon
+                        float vx = vertex[v_idx * 3];
+                        float vy = vertex[v_idx * 3 + 1];
+                        float vz = vertex[v_idx * 3 + 2];
+
+                        // Normal (Birebir eşleşen vn)
+                        float nx = (matches >= 3 && vn_idx * 3 + 2 < normals.size()) ? normals[vn_idx * 3]     : 0.0f;
+                        float ny = (matches >= 3 && vn_idx * 3 + 2 < normals.size()) ? normals[vn_idx * 3 + 1] : 1.0f;
+                        float nz = (matches >= 3 && vn_idx * 3 + 2 < normals.size()) ? normals[vn_idx * 3 + 2] : 0.0f;
+
+                        // Doku (Birebir eşleşen vt)
+                        float tu = (matches >= 2 && vt_idx * 2 + 1 < texCoords.size()) ? texCoords[vt_idx * 2]     : 0.0f;
+                        float tv = (matches >= 2 && vt_idx * 2 + 1 < texCoords.size()) ? texCoords[vt_idx * 2 + 1] : 0.0f;
+
+                        packed.insert(packed.end(), { vx, vy, vz, nx, ny, nz, tu, tv });
+
+                        unsigned int newIndex = (packed.size() / 8) - 1;
+                        uniqueVertices[token] = newIndex;
+                        faceIndices.push_back(newIndex);
+                    }
                 }
 
+                // Çokgenleri (N-gon) üçgenlere böl:
                 if (faceIndices.size() >= 3)
                 {
                     for (size_t i = 1; i + 1 < faceIndices.size(); ++i)
@@ -112,18 +135,25 @@ public:
             }
             else if (line.rfind("o ", 0) == 0)
             {
-                // Eğer önceki bir obje varsa onu listeye ekle
                 pushCurrentMesh();
             }
         }
         m_MeshFile.close();
 
-        // 1. DÜZELTME: Dosya bittiğinde kalan (veya tek) objeyi mutlaka listeye ekle!
+        // Son kalan parçayı da ekle
         pushCurrentMesh();
 
-        // ----------------- MATERYAL OKUMA -----------------
-        m_MaterialPath = "../res/materials/" + m_MaterialPath;
-        m_MaterialFile.open(m_MaterialPath);
+        // ----------------- MTL DOSYASI OKUMA -----------------
+        size_t lastSlash = m_MeshPath.find_last_of("/\\");
+        std::string baseDir = (lastSlash != std::string::npos) ? m_MeshPath.substr(0, lastSlash + 1) : "";
+        std::string fullMtlPath = baseDir + m_MaterialPath;
+
+        m_MaterialFile.open(fullMtlPath);
+        if (!m_MaterialFile.is_open())
+        {
+            fullMtlPath = "../res/materials/" + m_MaterialPath;
+            m_MaterialFile.open(fullMtlPath);
+        }
 
         Material* currentMat = nullptr;
 
@@ -135,14 +165,6 @@ public:
             {
                 currentMat = new Material();
                 currentMat->name = line.substr(7);
-                currentMat->Kd = glm::vec3(1.0f);
-                currentMat->Ks = glm::vec3(0.5f);
-                currentMat->Ns = 32.0f;
-                currentMat->map_Kd = 0;
-                currentMat->map_Ks = 0;
-                currentMat->map_Nr = 0;
-
-                // 2. DÜZELTME: Doğrudan doğru nesneyi map'e koyuyoruz (nullptr değil!)
                 materialList[currentMat->name] = currentMat;
             }
             
@@ -160,14 +182,15 @@ public:
             {
                 sscanf(line.c_str() + 3, "%f", &currentMat->Ns);
             }
-            // 3. DÜZELTME: Dokuyu yükleyip materyale atıyoruz!
             else if (line.rfind("map_Kd ", 0) == 0)
             {
                 size_t spot = line.rfind("/");
                 std::string texName = (spot != std::string::npos) ? line.substr(spot + 1) : line.substr(7);
-                Texture* texture = compileTexture(texName, "../res/textures/" + texName, textureList);
-                if (texture)
-                {
+                if(textureList.find(texName) != textureList.end()){currentMat->map_Kd = textureList[texName]->handler;}
+                else
+            {       
+                    Texture* texture =  compileTexture(texName, "../res/textures/" + texName, textureList);
+                    textureList[texName] = texture;
                     currentMat->map_Kd = texture->handler;
                 }
             }
