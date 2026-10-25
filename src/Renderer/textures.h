@@ -3,6 +3,8 @@
 #include "renderer.h"
 #include "../vendor/stb/stb_image.h"
 
+#include <string>
+
 class Texture
 {
 private:
@@ -13,8 +15,9 @@ private:
     unsigned int m_TextureRenderType;
 
 public:
+    std::string name;
     uint64_t handler;
-    Texture(const std::string& path,unsigned int renderType);
+    Texture(const std::string &name,const std::string& path,unsigned int renderType);
     ~Texture();
 
 

@@ -107,44 +107,45 @@ int main(void) {
   Shader shader("../res/shaders/basic.shader");
   {
 
+    std::unordered_map<std::string,Texture*> textures;
 
     std::vector<float> vertices = {
-    -50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
-    50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f,
-    50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
-    50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
-    -50.0f, 50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f,
-    -50.0f, -50.0f, -50.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
-    -50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-    50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
-    50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-    50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
-    -50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
-    -50.0f, -50.0f, 50.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-    -50.0f, 50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-    -50.0f, 50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
-    -50.0f, -50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-    -50.0f, -50.0f, -50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-    -50.0f, -50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    -50.0f, 50.0f, 50.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-    50.0f, 50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-    50.0f, 50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
-    50.0f, -50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-    50.0f, -50.0f, -50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-    50.0f, -50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    50.0f, 50.0f, 50.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-    -50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
-    50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f,
-    50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
-    50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
-    -50.0f, -50.0f, 50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f,
-    -50.0f, -50.0f, -50.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
-    -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
-    50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f,
-    50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
-    50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
-    -50.0f, 50.0f, 50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
-    -50.0f, 50.0f, -50.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
+    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+    0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
+    0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f,
+    -0.5f, 0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f,
+    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+    0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
+    0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,
+    -0.5f, 0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f,
+    -0.5f, -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    -0.5f, 0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    -0.5f, -0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f,
+    0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+    0.5f, -0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0.5f, 0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
+    0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f,
+    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+    -0.5f, -0.5f, 0.5f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f,
+    -0.5f, -0.5f, -0.5f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f,
+    -0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+    0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f,
+    0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+    -0.5f, 0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+    -0.5f, 0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f
 
   };
 
@@ -164,9 +165,9 @@ int main(void) {
       30, 31, 32,  33, 34, 35
   };
 
+  initpureWhite("../res/textures/pureWhite.png",textures);
+  initpureBlack("../res/textures/pureBlack.png",textures);
 
-
-  
 
   glm::mat4 proj = glm::perspective(glm::radians(45.0f), (float)width /(float)height, 0.1f, 2000.0f);
   glm::mat4 view;
@@ -180,11 +181,10 @@ int main(void) {
   
   Camera camera(glm::vec3(0.0f,0.0f,1000.0f),glm::vec3(0.0,0.0,-1.0f),view);
 
-  Texture dirtTexture("../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
-  Texture specularTest("../res/textures/specularTest.png",GL_CLAMP_TO_EDGE);
-  Texture brickTexture("../res/textures/brickTexture.jpeg",GL_CLAMP_TO_EDGE);
-  Texture pureWhite("../res/textures/pureWhite.png",GL_CLAMP_TO_EDGE);
-  
+  Texture dirtTexture("dirt","../res/textures/dirtTexture.png",GL_CLAMP_TO_EDGE);
+  Texture specularTest("specular","../res/textures/specularTest.png",GL_CLAMP_TO_EDGE);
+  Texture* brickTexture = compileTexture("brickTexture","../res/textures/brickTexture.jpeg",textures); 
+
   GlCall(glEnable(GL_BLEND));
   glEnable(GL_DEPTH_TEST);
   GlCall(glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA));
@@ -201,27 +201,26 @@ int main(void) {
 
   
   
-  Material goldMaterial = {
-          "gold",
-          glm::vec3(0.75164f, 0.60648f, 0.22648f), 
-          glm::vec3(1.0,1.0,1.0), 
-          255.2f,                                         
-          pureWhite.handler,                             
-          pureWhite.handler,                             
-          pureWhite.handler};
-  std::vector<Mesh> meshes;
-  meshes.emplace_back(vertices,indices,shader , renderer);
-  meshes.back().useMaterial = "gold";
-  std::unordered_map<std::string,Material> materialList;
-  materialList[goldMaterial.name] = goldMaterial;
+  Material* goldMaterial = new Material {
+          "brick",
+  };
+  goldMaterial->map_Kd = textures["brickTexture"]->handler;
+  goldMaterial->Ns = 255.0f;
+  std::vector<Mesh*> meshes;
+  meshes.push_back(new Mesh(vertices,indices,shader , renderer));
+  meshes.back()->useMaterial = "brick";
+  std::unordered_map<std::string,Material*> materialList;
+  materialList[goldMaterial->name] = goldMaterial;
+
+  Loader newLoader("../res/meshs/terminal.obj",shader,renderer,textures);
 
   Model newMesh(meshes,materialList);
 
-  shader.setUniform64("u_PureWhite",pureWhite.handler);
+  Model loadedModel(newLoader.vertexList,newLoader.materialList);
 
-  Loader newLoader("../res/meshs/terminal.obj","../res/materials/terminal.mtl",shader,renderer);
- 
   std::cout << "materyaller" << newLoader.materialList.size() << "\n";
+
+  std::cout << textures.size()<< " Tane texture var" << "\n";
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -282,13 +281,22 @@ int main(void) {
     }
     shader.setUniform3f("u_LightColor",clearColor.x,clearColor.y,clearColor.z);
 
+      
+    {
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x+50,translation.y+50,translation.z+50));
+      sendData(shader,proj,model,view);
+      loadedModel.draw(); 
+    }
+    
     {
       model = glm::translate(glm::mat4(1.0f),translation);
       sendData(shader,proj,model,view);
       newMesh.draw(); 
-      }
+    }
     
-      {
+
+
+    {
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
       sendData(shader,proj,model,view);
       newMesh.draw(); 

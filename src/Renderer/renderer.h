@@ -5,7 +5,8 @@
 
 #include "indexBuffer.h"
 #include "vertexArray.h"
-#include "shader.h"
+
+class Shader;
 
 #define ASSERT(x) if (!(x)) { if (IsDebuggerPresent()) __debugbreak(); }
 #define GlCall(x) GLClearError();\

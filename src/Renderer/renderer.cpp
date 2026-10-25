@@ -1,4 +1,7 @@
+
 #include "Renderer.h"
+#include "shader.h"
+
 #include <iostream>
 
 void GLClearError()
