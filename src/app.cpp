@@ -212,13 +212,14 @@ int main(void) {
   std::unordered_map<std::string,Material*> materialList;
   materialList[goldMaterial->name] = goldMaterial;
 
-  Loader newLoader("../res/meshs/terminal.obj",shader,renderer,textures);
+  Loader terminalLoader("../res/meshs/terminal.obj",shader,renderer,textures);
+  Model terminal(terminalLoader.vertexList,terminalLoader.materialList);
 
-  Model newMesh(meshes,materialList);
+  Loader fridgeLoader("../res/meshs/fridge.obj",shader,renderer,textures);
+  Model fridge(fridgeLoader.vertexList,fridgeLoader.materialList);
 
-  Model loadedModel(newLoader.vertexList,newLoader.materialList);
-
-  std::cout << "materyaller" << newLoader.materialList.size() << "\n";
+  Loader sigaraLoader("../res/meshs/Marlboro.obj",shader,renderer,textures);
+  Model sigara(sigaraLoader.vertexList,sigaraLoader.materialList);
 
   std::cout << textures.size()<< " Tane texture var" << "\n";
 
@@ -285,23 +286,21 @@ int main(void) {
     {
       model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x+50,translation.y+50,translation.z+50));
       sendData(shader,proj,model,view);
-      loadedModel.draw(); 
+      terminal.draw(); 
     }
     
     {
-      model = glm::translate(glm::mat4(1.0f),translation);
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x+100,translation.y+100,translation.z+100));
       sendData(shader,proj,model,view);
-      newMesh.draw(); 
-    }
-    
-
-
-    {
-      model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x + 100,0.0,0.0f));
-      sendData(shader,proj,model,view);
-      newMesh.draw(); 
+      fridge.draw(); 
     }
    
+    {
+      model = glm::translate(glm::mat4(1.0f),glm::vec3(translation.x+150,translation.y+150,translation.z+150));
+      sendData(shader,proj,model,view);
+      sigara.draw(); 
+    }
+
     ImGui::Begin("Debug Menu");
     ImGui::Text("Brick");ImGui::SameLine();ImGui::SliderFloat3("##Brick",&translation.x,-((float)width / 2),(float)width);
     ImGui::Text("Light");ImGui::SameLine();ImGui::SliderFloat3("##Light",&translation2.x,-((float)width / 2),(float)width);
